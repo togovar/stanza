@@ -37,17 +37,6 @@
   </div>
   <div class="scroll scroll_height_ctrl_show" id="haplotype_view_scroll">
     <div class="viewer" id="haplotype_view">
-      <ul id="root_ul">
-	{{#each hap}}
-	<li class="child_node">
-	  <ul id="{{id}}_chld" class="a_chld">
-	  {{#each hap}}
-	  <li class="hap_li rank_{{mode}} hidden" id="{{id}}_li"><span class="open_button opened_button" id="{{id}}_button"></span><span class="freq popup" style="background-color: {{color}};" popup_id="{{id}}">  </span><span id="{{id}}" class="hapid">{{id}}</span>: <span class="c_seq">{{#each var_data}}{{#if type}}<span class='c_{{type}} v{{#if popup_id}} popup v_{{popup_id}}' popup_id='{{popup_id}}{{/if}}'>{{/if}}{{char}}{{#if type}}</span>{{/if}}{{/each}}</span></li>
-	  {{/each}}
-	  </ul>
-	</li>
-	{{/each}}
-      </ul>
       <div id="var_info">
         <ul id="var_freq" class="var_info_ul">
 	  {{#each var_freq}}
@@ -65,6 +54,7 @@
 	  {{/each}}
         </ul>
       </div>
+      <!-- haplotype rows are rendered by index.js (virtual list: visible rows only) -->
       <ul id="sort_ul" class="hidden">
       </ul>
     </div>

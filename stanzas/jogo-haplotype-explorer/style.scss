@@ -139,6 +139,16 @@ main {
 		margin-top: 10px;
 		position: relative;
 		z-index: 5;
+
+		/* virtual list: rows are absolutely positioned by index.js */
+		li.hap_li {
+		    position: absolute;
+		    width: max-content;
+		    box-sizing: border-box;
+		}
+		li.hap_li.sorting {
+		    transition: transform 0.5s ease; /* SORT_DURATION in index.js */
+		}
 	    }
 	    div#var_info {
 		position: relative;

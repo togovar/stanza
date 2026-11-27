@@ -50,7 +50,7 @@ export default class JogoHaplotypeExplorer extends Stanza {
     let popup_id2flag = {};
     let popup_id_current = false;
     let hapid2var = {};
-    let prev_order = {};
+    let hapid2color = {};
 
     //=============================================================
     //// construct html
@@ -107,7 +107,9 @@ export default class JogoHaplotypeExplorer extends Stanza {
     }
 
     // get variants
+    let actg_id2pop = false;
     const ext_variant = (hap_var, id_name, type, type_num, variant) => {
+      if (!actg_id2pop) actg_id2pop = new Map(id_list.actg.map(d => [d.id, d.pop]));
       for (const v of hap_var) {
 	let id = {};
 	for (const d of v[id_name].split(/,/)) {
@@ -122,10 +124,11 @@ export default class JogoHaplotypeExplorer extends Stanza {
 	    {label: "EUR", count: 0},
 	    {label: "SAS", count: 0}
 	];
-	for (const d of id_list.actg) {
-	  if (v.ghapids.match(d.id)) {
-	    for (const [i ,p] of d.pop.entries()) {
-	      pop[i].count += d.pop[i].count;
+	for (const gid of new Set(v.ghapids.split(/,/))) {
+	  const g_pop = actg_id2pop.get(gid);
+	  if (g_pop) {
+	    for (const [i ,p] of g_pop.entries()) {
+	      pop[i].count += p.count;
 	    }
 	  }
 	}
@@ -164,56 +167,50 @@ export default class JogoHaplotypeExplorer extends Stanza {
       else if (nt == "T" || nt == "t") return "A";
     }
 
+    // ref / alt display characters of a variant (cached on the variant object)
+    const var_chars = (v, strand, amino) => {
+      const key = amino ? "_chars_amino" : "_chars_nt";
+      if (v[key]) return v[key];
+      let ref = ".";
+      if (v.ref.length == 1) ref = chk_strand(v.ref, strand);
+      else if (v.hgvsc.match(/del/) && v.ref.length == 2) ref = chk_strand(v.ref[1], strand);
+      if (amino) {
+	if (v.hgvsp.match(/p\.[A-Z][a-z]{2}\d+/)) ref = aa[v.hgvsp.match(/([A-Z][a-z]{2})\d+/)[1]];
+	else if (v.hgvsp.match(/\*\d+/)) ref = "*";
+      }
+      let alt = "?";
+      if (amino) {
+	if (v.hgvsp.match(/\d+[A-Z][a-z]{2}/)) alt = aa[v.hgvsp.match(/\d+([A-Z][a-z]{2})/)[1]];
+	else if (v.hgvsp.match(/\d+ins[A-Z]/)) alt = "+";
+	else if (v.hgvsp.match(/\d+del/)) alt = "-";
+	else if (v.hgvsp.match(/\d+dup/)) alt = "d";
+	else if (v.hgvsp.match(/\d+fs/)) alt = "f";
+	else if (v.hgvsp.match(/\d+\*/)) alt = "*";
+      }
+      else if (v.hgvsc.match(/>/)) {
+	alt = ">";
+	if (v.alt.length == 1) alt = chk_strand(v.alt, strand);
+      }
+      else if (v.hgvsc.match(/ins/)) alt = "+";
+      else if (v.hgvsc.match(/del/)) alt = "-";
+      else if (v.hgvsc.match(/dup/)) alt = "d";
+      v[key] = {ref: ref, alt: alt, popup_id: v.ref + v.pos.toString() + v.alt};
+      return v[key];
+    }
+
     // construct variant array of a haplotype
     const make_var_char = (id, min, max, strand, variant, amino) => {
+      // split hap id into level segments: "a0001c0002t0003" -> {a: "a0001", c: "c0002", t: "t0003"}
+      let seg = {};
+      for (const m of id.matchAll(/[actg]\d{4}/g)) seg[m[0][0]] = m[0];
       let array = [];
-      let ii = 0;
       for (const v of variant) {
 	if (min <= v.type_num && v.type_num <= max) {
-	  let char = ".";
-	  let popup_id = "";
-	  if (v.ref.length == 1) char = chk_strand(v.ref, strand);
-	  else if (v.hgvsc.match(/del/) && v.ref.length == 2) char = chk_strand(v.ref[1], strand);
-	  if (amino) {
-	    if (v.hgvsp.match(/p\.[A-Z][a-z]{2}\d+/)) char = aa[v.hgvsp.match(/([A-Z][a-z]{2})\d+/)[1]];
-	    else if (v.hgvsp.match(/\*\d+/)) char = "*";
-	  }
-	  let type = "r";
-	  let flag = false;
-	  for (const d of Object.keys(v.id)) {
-	    if (id.match(d)) {
-	      flag = true;
-	      break;
-	    }
-	  }
-	  if (flag) { //v.id[id]) {
-	    char = "?";
-	    if (amino) {
-	      if (v.hgvsp.match(/\d+[A-Z][a-z]{2}/)) char = aa[v.hgvsp.match(/\d+([A-Z][a-z]{2})/)[1]];
-	      else if (v.hgvsp.match(/\d+ins[A-Z]/)) char = "+";
-	      else if (v.hgvsp.match(/\d+del/)) char = "-";
-	      else if (v.hgvsp.match(/\d+dup/)) char = "d";
-	      else if (v.hgvsp.match(/\d+fs/)) char = "f";
-	      else if (v.hgvsp.match(/\d+\*/)) char = "*";
-	    }
-	    else if (v.hgvsc.match(/>/)) {
-	      char = ">";
-	      if (v.alt.length == 1) char = chk_strand(v.alt, strand);
-	    }
-	    else if (v.hgvsc.match(/ins/)) char = "+";
-	    else if (v.hgvsc.match(/del/)) char = "-";
-	    else if (v.hgvsc.match(/dup/)) char = "d";
-	    type = v.type;
-	    popup_id = v.ref + v.pos.toString() + v.alt;
-	  }
-	  array.push({
-	    char: char,
-	    type: type == "r" ? false : type,
-//	    significance: v.sig ? true : false,
-	    popup_id: popup_id,
-	  });
+	  const c = var_chars(v, strand, amino);
+	  // variant hap id keys always have the variant type letter (e.g. t-variant -> "t0037")
+	  if (v.id[seg[v.type]]) array.push({char: c.alt, type: v.type, popup_id: c.popup_id});
+	  else array.push({char: c.ref, type: false, popup_id: ""});
 	}
-	ii++;
       }
       return array;
     }
@@ -231,6 +228,7 @@ export default class JogoHaplotypeExplorer extends Stanza {
       popup_id2title[d.id] = "<span class='hapid'>" + d.id + "</span><br>";
       popup_id2info[d.id] = d.count + " / " + total + make_freq_graph(d.pop, true);
       hapid2var[d.id] = var_data;
+      hapid2color[d.id] = obj.color;
       return obj;
     }
 
@@ -274,10 +272,10 @@ export default class JogoHaplotypeExplorer extends Stanza {
       if (popup_id_current == popup_id) popup_el.innerHTML = popup_id2title[popup_id] + error + popup_id2info[popup_id];     
     }
     
-    // add event to vaiant
-    const add_var_event = (el) => {
-      el.addEventListener("mouseover", (e) => {
-	const popup_id = e.target.getAttribute("popup_id");
+    // show popup of a variant / haplotype (el: element with 'popup' class)
+    const show_popup = (el) => {
+	const popup_id = el.getAttribute("popup_id");
+	if (!popup_id) return;
 	popup_id_current = popup_id;
 	const root_el  = this.root.querySelector("main");
 	const view_el  = this.root.querySelector("#haplotype_view");
@@ -288,7 +286,7 @@ export default class JogoHaplotypeExplorer extends Stanza {
 	popup_el.innerHTML = popup_id2title[popup_id] + popup_id2info[popup_id];
 	popup_el.classList.remove("hidden");
 	const scroll_rect = scroll_el.getBoundingClientRect();
-	const target_rect = e.target.getBoundingClientRect();
+	const target_rect = el.getBoundingClientRect();
 	const target_offset_top = target_rect.top - scroll_rect.top;
 	const target_offset_left = target_rect.left - scroll_rect.left;
 	const popup_top = parseInt(target_offset_top + headerHeight) + 20;
@@ -312,29 +310,32 @@ export default class JogoHaplotypeExplorer extends Stanza {
 	    popup_id2flag[popup_id] = true;
 	    get_additional_tgv(popup_id, popup_el);
 	  }
-	}	  
-      })
-      el.addEventListener("click", async (e) => {
-	const popup_id = e.target.getAttribute("popup_id");
-	if (popup_id2tgv[popup_id]) {
-	  if (popup_id2tgv[popup_id] == "NF") {
-	    this.root.querySelector("#popup").innerHTML = popup_id2title[popup_id] + popup_id2info[popup_id];
-	  } else if (popup_id2tgv[popup_id].match(/^tgv/)) {
-	    window.open(togovar_url + popup_id2tgv[popup_id], popup_id2tgv[popup_id]);
-	  }
 	}
-      })
+    };
+
+    // click on a variant / haplotype popup element
+    const click_popup = (el) => {
+      const popup_id = el.getAttribute("popup_id");
+      if (popup_id2tgv[popup_id]) {
+	if (popup_id2tgv[popup_id] == "NF") {
+	  this.root.querySelector("#popup").innerHTML = popup_id2title[popup_id] + popup_id2info[popup_id];
+	} else if (popup_id2tgv[popup_id].match(/^tgv/)) {
+	  window.open(togovar_url + popup_id2tgv[popup_id], popup_id2tgv[popup_id]);
+	}
+      }
     };
 
     // sort same level haplotype (id)
     const sort_hapid = (mode, id) => {
       let list = id_list[mode];
       let hapid = [];
+      const target = id ? hapid2var[id] : false;
       for (const cmp of list) {
 	let match = 0;
-	if (id) {
-	  for (const [i, d] of hapid2var[cmp.id].entries()) {
-	    if (d.type == hapid2var[id][i].type) match++;
+	if (target) {
+	  const cmp_var = hapid2var[cmp.id];
+	  for (let i = 0; i < cmp_var.length; i++) {
+	    if (cmp_var[i].type == target[i].type) match++;
 	  }
 	}
 	hapid.push({
@@ -352,79 +353,243 @@ export default class JogoHaplotypeExplorer extends Stanza {
       return hapid;
     }
 
-    // sort animation
-    const sort_animation = (list, id) => {
-      const sort_div = this.root.querySelector("#sort_ul");
-      sort_div.querySelectorAll("li").forEach((el) => {
-	el.style.position = "relative";
-      })
-      let count = 0;
-      const frame = 25;
-      const intervalID = setInterval(
-	() => {
-	  count++;
-	  const sort_div = this.root.querySelector("#sort_ul");
-	  for (const [i, d] of list.entries()) {
-	    const id = d.id;
-	    const dist = prev_order.end[i] - prev_order.dom[id].start;
-	    const unit = dist / frame;
-	    prev_order.dom[id].top += unit;
-	    if (count >= frame) prev_order.dom[id].top = dist;
-	    const el = sort_div.querySelector("#" + id + "_li_clone");
-	    el.style.top = prev_order.dom[id].top + "px";
-	  }
-	  if (count == frame + 1) {
-	    sort_li(list, id);
-	    clearInterval(intervalID);
-	  }
-	}, 20);
-    }
+    //=============================================================
+    //// virtual list view: only rows / columns in (and around) the viewport are rendered
+    const VIEW_BUFFER = 20;     // extra rows rendered above / below the viewport
+    const COL_BUFFER = 60;      // extra columns (variants) rendered left / right of the viewport
+    const SORT_DURATION = 500;  // ms (see .sorting in style.scss)
+    let view = {
+      level: false,      // level of the current list
+      list: [],          // [{id: hapid}, ...] in display order
+      sortable: true,    // show sort buttons (false in search mode)
+      highlight: new Set(), // highlighted hap ids
+      row_height: 0,
+      row_width: 0,
+      ncol: 0,           // number of columns (variants) of the current level
+      col_w: 0,          // average column width (0: render all columns)
+      col_left: 0,       // left of the first column in #sort_ul coordinates
+      col_x: [],         // left of each column relative to the first column (+ right end at [ncol])
+      cols: [0, -1],     // rendered column index range
+      rendered: [0, -1], // rendered row index range
+      dirty: true,
+      animating: false,
+      raf: 0
+    };
+    const seq_cache = new Map(); // hapid -> [column html, ...]
+    const bold_ids = new Set();  // popup ids with clinical significance
+
+    const esc_html = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+
+    const seq_cols = (hapid) => {
+      let cols = seq_cache.get(hapid);
+      if (cols) return cols;
+      cols = hapid2var[hapid].map(d => {
+	if (d.type) return "<span class='c_" + d.type + " v popup v_" + d.popup_id + (bold_ids.has(d.popup_id) ? " v_bold" : "") + "' popup_id='" + d.popup_id + "'>" + esc_html(d.char) + "</span>";
+	return esc_html(d.char);
+      });
+      seq_cache.set(hapid, cols);
+      return cols;
+    };
+
+    // variant sequence html of the rendered columns (columns outside are replaced by padding)
+    const seq_html = (hapid) => {
+      const cols = seq_cols(hapid);
+      if (!view.col_w) return "'>" + cols.join("");
+      const [c0, c1] = view.cols;
+      // use measured column positions: a uniform width drifts by sub-pixel rounding over 1000+ columns
+      const pad_r = view.col_x[view.ncol] - view.col_x[c1 + 1];
+      return "' style='padding-left: " + view.col_x[c0] + "px; padding-right: " + pad_r + "px;'>" + cols.slice(c0, c1 + 1).join("");
+    };
+
+    const row_html = (i, shift) => {
+      const hapid = view.list[i].id;
+      const button = view.sortable ? "<span class='open_button sort_button' title='sort' data-id='" + hapid + "'></span>" : "<span class='no_button'></span>";
+      const hl = view.highlight.has(hapid) ? " seq_highlighted" : "";
+      const transform = shift ? " transform: translateY(" + shift + "px);" : "";
+      return "<li class='hap_li rank_" + view.level + "' data-id='" + hapid + "' style='top: " + (i * view.row_height) + "px; height: " + view.row_height + "px;" + transform + "'>"
+	+ button
+	+ "<span class='freq popup' style='background-color: " + hapid2color[hapid] + ";' popup_id='" + hapid + "'>  </span>"
+	+ "<span class='hapid' data-id='" + hapid + "'>" + hapid + "</span>: "
+	+ "<span class='c_seq" + hl + seq_html(hapid) + "</span></li>";
+    };
+
+    // row height (needs layout: returns 0 while the stanza is not displayed)
+    const measure_row_height = () => {
+      const ul = this.root.querySelector("#sort_ul");
+      const li = document.createElement("li");
+      li.className = "hap_li";
+      li.style.visibility = "hidden";
+      li.innerHTML = "<span class='open_button sort_button'></span><span class='freq'>  </span><span class='hapid'>a0001</span>: <span class='c_seq'>A<span class='c_g v'>A</span></span>";
+      ul.appendChild(li);
+      const h = Math.ceil(li.getBoundingClientRect().height / (view_scale() || 1));
+      li.remove();
+      return h;
+    };
+
+    // current css scale of the viewer
+    const view_scale = () => {
+      // read from the computed transform (offsetWidth is rounded to integer and causes drift on wide views)
+      const m = getComputedStyle(this.root.querySelector("#haplotype_view")).transform.match(/^matrix\(([^,]+)/);
+      return m ? parseFloat(m[1]) || 1 : 1;
+    };
+
+    // column geometry from the frequency row of the current level (same column layout as the rows)
+    const measure_cols = () => {
+      const spans = this.root.querySelectorAll("#var_freq ." + view.level + "_level_mode_li .v_freq");
+      view.ncol = view.list.length ? hapid2var[view.list[0].id].length : spans.length;
+      view.col_w = 0;
+      if (spans.length < 2 || spans.length != view.ncol) return;
+      const s = view_scale();
+      const rects = [...spans].map(el => el.getBoundingClientRect());
+      const first = rects[0];
+      const last = rects[rects.length - 1];
+      if (!first.width) return;
+      view.col_x = rects.map(r => (r.left - first.left) / s);
+      view.col_x.push((last.right - first.left) / s);
+      view.col_w = view.col_x[view.ncol] / view.ncol;
+      view.col_left = (first.left - this.root.querySelector("#sort_ul").getBoundingClientRect().left) / s;
+    };
+
+    const set_list_size = () => {
+      this.root.querySelector("#sort_ul").style.height = (view.list.length * view.row_height) + "px";
+    };
+
+    // visible column index range [start, end]
+    const visible_cols = (scroll_rect, ul_rect, s) => {
+      if (!view.col_w) return [0, view.ncol - 1];
+      const w = view.col_w * s;
+      const x0 = ul_rect.left + view.col_left * s;
+      const left = Math.max(scroll_rect.left, 0);
+      const right = Math.min(scroll_rect.right, window.innerWidth);
+      let start = Math.floor((left - x0) / w);
+      let end = Math.ceil((right - x0) / w);
+      start = Math.min(Math.max(start, 0), view.ncol - 1);
+      end = Math.min(Math.max(end, start), view.ncol - 1);
+      return [start, end];
+    };
+
+    // visible row / column index ranges {rows: [start, end], cols: [start, end]} (null if not displayed)
+    const visible_range = () => {
+      const n = view.list.length;
+      if (n == 0) return {rows: [0, -1], cols: [0, -1]};
+      const scroll_rect = this.root.querySelector("#haplotype_view_scroll").getBoundingClientRect();
+      if (!scroll_rect.width) return null;
+      const ul_rect = this.root.querySelector("#sort_ul").getBoundingClientRect();
+      const s = view_scale();
+      const h = view.row_height * s;
+      const top = Math.max(scroll_rect.top, 0);
+      const bottom = Math.min(scroll_rect.bottom, window.innerHeight);
+      let start = 0;
+      let end = 50;
+      if (bottom > top && h > 0) {
+	start = Math.floor((top - ul_rect.top) / h);
+	end = Math.ceil((bottom - ul_rect.top) / h);
+      }
+      start = Math.min(Math.max(start, 0), n - 1);
+      end = Math.min(Math.max(end, start), n - 1);
+      return {rows: [start, end], cols: visible_cols(scroll_rect, ul_rect, s)};
+    };
+
+    // keep the list as wide as its rows (rows are absolutely positioned)
+    const update_list_width = () => {
+      const ul = this.root.querySelector("#sort_ul");
+      const li = ul.querySelector("li");
+      if (li && li.offsetWidth > view.row_width) {
+	view.row_width = li.offsetWidth;
+	ul.style.minWidth = (view.row_width + 20) + "px";
+      }
+    };
+
+    const render_rows = (force) => {
+      view.raf = 0;
+      if (view.animating) return;
+      const ul = this.root.querySelector("#sort_ul");
+      if (!ul || ul.classList.contains("hidden")) return;
+      if (!view.row_height) {
+	view.row_height = measure_row_height();
+	if (!view.row_height) return;
+	set_list_size();
+	force = true;
+      }
+      if (!view.col_w && view.ncol > 1) measure_cols();
+      const range = visible_range();
+      if (!range) return;
+      const [vs, ve] = range.rows;
+      const [rs, re] = view.rendered;
+      const [vc0, vc1] = range.cols;
+      const [rc0, rc1] = view.cols;
+      if (!force && !view.dirty && vs >= rs && ve <= re && vc0 >= rc0 && vc1 <= rc1) return;
+      const start = Math.max(vs - VIEW_BUFFER, 0);
+      const end = Math.min(ve + VIEW_BUFFER, view.list.length - 1);
+      view.cols = [Math.max(vc0 - COL_BUFFER, 0), Math.min(vc1 + COL_BUFFER, view.ncol - 1)];
+      let html = "";
+      for (let i = start; i <= end; i++) html += row_html(i);
+      ul.innerHTML = html;
+      view.rendered = [start, end];
+      view.dirty = false;
+      update_list_width();
+    };
+
+    const schedule_render = () => {
+      if (!view.raf) view.raf = requestAnimationFrame(() => render_rows(false));
+    };
 
     // sort same level haplotype (viewer)
     const sort_li = (list, id, remove_button) => {
-      let sort_div = this.root.querySelector("#sort_ul");
-      sort_div.innerHTML = "";
-      for (const d of list) {
-	sort_div.appendChild(this.root.querySelector("#" + d.id  + "_li").cloneNode(true));
+      const ul = this.root.querySelector("#sort_ul");
+      const mode = chk_mode();
+      if (view.level != mode) {
+	view.level = mode;
+	view.row_width = 0;
+	ul.style.minWidth = "";
       }
-      sort_div.querySelectorAll("li").forEach((el) => {
-	const id = el.id.replace(/_li/, "");
-	const id_span = el.querySelector("#" + id);
-	id_span.addEventListener("click", (e) => {
-	  const id = e.target.id;
-	  window.open("https://jogo.csml.org/haplotype_detail?regionname=" + region + "&hapid=" + id);
-	})
-	const button = el.querySelector("#" + id + "_button");
-	button.classList.remove("opened_button");
-	button.classList.remove("no_button");
-	button.classList.add("open_button");
-	button.classList.add("sort_button");
-	if (remove_button) {
-	  button.classList.remove("open_button");
-	  button.classList.remove("sort_button");
-	  button.classList.add("no_button");
-	}
-	button.setAttribute("title", "sort");
-	button.addEventListener("click", (e) => {
-	  const mode = this.root.querySelector("input:checked[name=mode]").value;
-	  const id = e.target.id.replace(/_button/, "");
-	  const list = sort_hapid(mode, id);
-	  sort_animation(list, id);
-	})
-	el.id = el.id + "_clone";
-      })
-      sort_div.querySelectorAll(".popup").forEach(el => {
-	add_var_event(el);
-      })
-      sort_div.classList.remove("hidden");
-      this.root.querySelector("#root_ul").classList.add("hidden");
-      prev_order.end = [];
-      prev_order.dom = {};
-      for (const d of list) {
-	const top = sort_div.querySelector("#" + d.id + "_li_clone").offsetTop;
-	prev_order.dom[d.id] = {start: top, top: 0};
-	prev_order.end.push(top);
+      view.list = list;
+      view.sortable = !remove_button;
+      view.dirty = true;
+      ul.classList.remove("hidden");
+      if (!view.row_height) view.row_height = measure_row_height();
+      set_list_size();
+      measure_cols();
+      render_rows(true);
+    }
+
+    // sort animation (FLIP: render rows at the new position, then slide them from the old one)
+    const sort_animation = (list) => {
+      const old_index = new Map(view.list.map((d, i) => [d.id, i]));
+      const range = view.animating ? null : visible_range();
+      view.list = list;
+      view.dirty = true;
+      if (!range || !view.row_height) {
+	render_rows(true);
+	return;
       }
+      const [vs, ve] = range.rows;
+      const [vc0, vc1] = range.cols;
+      view.cols = [Math.max(vc0 - COL_BUFFER, 0), Math.min(vc1 + COL_BUFFER, view.ncol - 1)];
+      let rows = new Set();
+      for (let i = vs; i <= ve; i++) rows.add(i); // visible at the new position
+      list.forEach((d, i) => {                     // visible at the old position
+	const o = old_index.get(d.id);
+	if (o >= vs && o <= ve) rows.add(i);
+      });
+      let html = "";
+      for (const i of [...rows].sort((a, b) => a - b)) {
+	const o = old_index.get(list[i].id) ?? i;
+	html += row_html(i, (o - i) * view.row_height);
+      }
+      const ul = this.root.querySelector("#sort_ul");
+      ul.innerHTML = html;
+      view.rendered = [0, -1];
+      view.animating = true;
+      ul.getBoundingClientRect(); // flush styles before starting transition
+      ul.querySelectorAll("li").forEach(li => {
+	li.classList.add("sorting");
+	li.style.transform = "";
+      });
+      setTimeout(() => {
+	view.animating = false;
+	render_rows(true);
+      }, SORT_DURATION + 50);
     }
 
     const add_var_freq  = (min, max, level, v, total, var_freq) => {
@@ -464,23 +629,47 @@ export default class JogoHaplotypeExplorer extends Stanza {
     });
     
     const addInitEventListener = () => {
-      // ID click event
-      this.root.querySelectorAll(".hapid").forEach((el) => {
-	el.addEventListener("click", (e) => {
-	  const id = e.target.id;
-	  window.open("https://jogo.csml.org/haplotype_detail?regionname=" + region + "&hapid=" + id);
-	})
+      // Viewer events (delegated: rows are re-rendered by the virtual list)
+      const view_el = this.root.querySelector("#haplotype_view");
+      view_el.addEventListener("mouseover", (e) => {
+	const el = e.target.closest(".popup");
+	if (el && view_el.contains(el)) show_popup(el);
       });
+      view_el.addEventListener("click", (e) => {
+	const sort_button = e.target.closest(".sort_button");
+	if (sort_button) {
+	  const mode = this.root.querySelector("input:checked[name=mode]").value;
+	  const id = sort_button.dataset.id;
+	  sort_animation(sort_hapid(mode, id));
+	  return;
+	}
+	const hapid_el = e.target.closest(".hapid");
+	if (hapid_el?.dataset.id) {
+	  window.open("https://jogo.csml.org/haplotype_detail?regionname=" + region + "&hapid=" + hapid_el.dataset.id);
+	  return;
+	}
+	const popup_el = e.target.closest(".popup");
+	if (popup_el && view_el.contains(popup_el)) click_popup(popup_el);
+      });
+      // Re-render visible rows on scroll / resize
+      const scroll_el = this.root.querySelector("#haplotype_view_scroll");
+      scroll_el.addEventListener("scroll", schedule_render, {passive: true});
+      if (this._jogoHapWindowListener) {
+	window.removeEventListener("scroll", this._jogoHapWindowListener, true);
+	window.removeEventListener("resize", this._jogoHapWindowListener);
+      }
+      this._jogoHapWindowListener = schedule_render;
+      window.addEventListener("scroll", schedule_render, {passive: true, capture: true});
+      window.addEventListener("resize", schedule_render);
+      this._jogoHapResizeObserver?.disconnect();
+      this._jogoHapResizeObserver = new ResizeObserver(schedule_render); // e.g. parent display: none -> block
+      this._jogoHapResizeObserver.observe(scroll_el);
       // Add click event
       this.root.querySelectorAll(".show_level").forEach(el => {
 	el.addEventListener("click", e => {
 	  showLevel(e.currentTarget.getAttribute("level"));
 	  this.root.querySelector("#popup").classList.add("hidden");
 	});
-      });
-      // Variant event
-      this.root.querySelectorAll(".popup").forEach((el) => {
-	add_var_event(el);
       });
       // Change ids & highlight textbox event
       this.root.querySelector("#search_ids").addEventListener("change", () => {
@@ -534,6 +723,7 @@ export default class JogoHaplotypeExplorer extends Stanza {
 	  button_left = mv_width * (scale - min_scale) / (1 - min_scale);
 	  scale_button.style.left = button_left + "px";
 	  haplotype_div.style.transform = "scale(" + scale + ")";
+	  schedule_render();
 	}
       };
       scale_button.addEventListener("mousedown", e => {
@@ -554,6 +744,7 @@ export default class JogoHaplotypeExplorer extends Stanza {
 	  scale = (mv_width / (1 - min_scale) - (mv_width - button_left)) / (mv_width / (1 - min_scale));
 	  haplotype_div.style.transform = "scale(" + scale + ")";
 	  haplotype_div.scale = scale;
+	  schedule_render();
 	  //	this.root.querySelector("#haplotype_view_scroll").style.height = haplotype_div.getBoundingClientRect().height;
 	}
       });
@@ -576,16 +767,11 @@ export default class JogoHaplotypeExplorer extends Stanza {
 	  //=============================================================
 	  // set init ids & highlight
 	  if (init_search_ids || init_level || init_highlight_ids || init_highlight_positions) {
-	    if (init_search_ids?.match(/g\d/)) {
-	      this.root.querySelector("#root_ul").querySelectorAll(".t_chld").forEach(ul => {
-		ul.classList.remove("hidden");
-	      });
-	    }
 	    // 優先順位
 	    if      (init_level)                                          showLevel(init_level);
-	    else if (init_search_ids?.match(/a/) && init_ids?.match(/g/)) showLevel("actg");
-	    else if (init_search_ids?.match(/a/) && init_ids?.match(/t/)) showLevel("act");
-	    else if (init_search_ids?.match(/a/) && init_ids?.match(/c/)) showLevel("ac");
+	    else if (init_search_ids?.match(/a/) && init_search_ids?.match(/g/)) showLevel("actg");
+	    else if (init_search_ids?.match(/a/) && init_search_ids?.match(/t/)) showLevel("act");
+	    else if (init_search_ids?.match(/a/) && init_search_ids?.match(/c/)) showLevel("ac");
 	    else if (init_search_ids?.match(/a/))                         showLevel("a");
 	    else if (init_search_ids?.match(/c/))                         showLevel("c");
 	    else if (init_search_ids?.match(/t/))                         showLevel("t");
@@ -611,21 +797,8 @@ export default class JogoHaplotypeExplorer extends Stanza {
     //
     // Change mode event (amino acid, coding, transcript, genebody)
     const showLevel = (level) => {
-      if (!level && this.lavel) level = this.level;
-      const ulClass = "ul." + level + "_chld";
-      let flag = true;
-      for (let el of this.root.querySelectorAll(ulClass)) {
-	if (!el.classList.contains("hidden")) {
-	  flag = false;
-	  break;
-	}
-      }
-      // level が開いてなかったら
-      if (flag) {
-	this.root.querySelectorAll(ulClass).forEach(ul => {
-	  ul.classList.remove("hidden");
-	});
-      }
+      if (!level && this.level) level = this.level;
+      if (!this.root.querySelector("#r_" + level)) return;
       if (this.root.querySelector("#r_" + level).disabled != true) {
 	this.root.querySelector("#r_" + level).checked = true;
 	const mode = this.root.querySelector("input:checked[name=mode]").value;
@@ -676,7 +849,7 @@ export default class JogoHaplotypeExplorer extends Stanza {
       let new_ids = [];
       ids.forEach(id => {
 	id_list.actg.forEach(d => {
-	  if (d.id.match(id)) {
+	  if (d.id.includes(id)) {
 	    if      (mode == "a") new_ids.push(d.id.replace(/c.+/, ""));                      // "a0001"
 	    else if (mode == "c") new_ids.push(d.id.replace(/t.+/, "").replace(/^.*c/, "c")); // "c0001"
 	    else if (mode == "t") new_ids.push(d.id.replace(/g.+/, "").replace(/^.*t/, "t")); // "t0001"
@@ -693,25 +866,20 @@ export default class JogoHaplotypeExplorer extends Stanza {
       let highlight_ids = parse_ids(this.root.querySelector("#highlight_ids")?.value, mode);
       highlight_ids = [...new Set(highlight_ids.filter(d => d !== ""))];
       //console.log(highlight_ids);
-      this.root.querySelector("#" + mode + "_chld").querySelectorAll(".hap_li").forEach(li => {
-	const seq = li.querySelectorAll(".c_seq")[0];
-	seq.classList.remove("seq_highlighted");
-	for (const id of highlight_ids) {
-	  if (li.id.match(id)) {
-	    seq.classList.add("seq_highlighted");
-	    break;
-	  }
+      view.highlight = new Set();
+      if (highlight_ids.length) {
+	for (const d of id_list[mode]) {
+	  if (highlight_ids.some(id => d.id.includes(id))) view.highlight.add(d.id);
 	}
-      });
+      }
+      view.dirty = true;
+      schedule_render();
     };
     const searchIds = (changed_flag) => {
       const mode = chk_mode();
       highlightIds(mode);
       let search_ids = parse_ids(this.root.querySelector("#search_ids")?.value, mode);
       if (search_ids.length === 0) {       // reset (show all)
-	this.root.querySelectorAll(".hap_li").forEach(li => {
-	  li.classList.remove("hidden");
-	});
 	if (changed_flag) showLevel(mode);
         else highlightVar();
 	return false;
@@ -724,14 +892,13 @@ export default class JogoHaplotypeExplorer extends Stanza {
       //console.log(search_ids);
       let list = [];
       let count = 10000;
-      this.root.querySelector("#" + mode + "_chld").querySelectorAll(".hap_li").forEach(li => {
-	// add 'hidden' class & check matched ID
-	const seq = li.querySelectorAll(".c_seq")[0];
-	const hapid = li.id.replace(/_li.*/, "");
+      id_list[mode].forEach(d => {
+	// check matched ID
+	const hapid = d.id;
 	let display_flag = false;
 	let weight;
 	for (const id of search_ids) {
-	  if (li.id.match(id)) {
+	  if (hapid.includes(id)) {
 	    display_flag = true;
 	    weight = id2weight[id] + count--;
 	    break;
@@ -926,7 +1093,7 @@ export default class JogoHaplotypeExplorer extends Stanza {
         template: 'stanza.html.hbs',
         parameters: {
 	  title: stanza_title,
-	  hap: haplotype,
+	  // haplotype rows are rendered by render_rows() (virtual list)
 	  var_freq: var_freq,
 	  region: region_level
         }
@@ -963,9 +1130,7 @@ export default class JogoHaplotypeExplorer extends Stanza {
 	const popup_id =  v.ref + v.pos + v.alt;
 	if (clin_sig[popup_id]) {
 	  const tgv = clin_sig[popup_id];
-	  this.root.querySelectorAll(".v_" + popup_id).forEach(el => {
-	    el.classList.add('v_bold');
-	  });
+	  bold_ids.add(popup_id);
 	  let sigs = [];
 	  tgv.significance.forEach(d => {
 	    const sig_ico = " <span class='clinical-significance' data-sign='" + d.interpretations[0] + "'></span> ";
@@ -988,6 +1153,11 @@ export default class JogoHaplotypeExplorer extends Stanza {
 	  popup_id2info[popup_id] += "<br>Clinical significance:<br>" + uniq.join("<br>");
 	  popup_id2flag[popup_id] = true;
 	}
+      }
+      if (bold_ids.size) {
+	seq_cache.clear();
+	view.dirty = true;
+	schedule_render();
       }
     } catch (e) {
       console.warn("clin_sig post-processing failed:", e);
