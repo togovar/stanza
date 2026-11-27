@@ -1,0 +1,45 @@
+<div id="main">
+  {{#if title}}<h1 class="header">{{title}}</h1>{{/if}}
+  <div class="ctrl_show_hide_div"><span id="ctrl_show_hide" class="open_button ctrl_hide_button"></span></div>
+  <div id="popup" class="hidden">
+  </div>
+  <div id="ctrl_div">
+    <span id="show_a" class="ctrl show_level" level="a"><input type="radio" name="mode" id="r_a" value="a">
+      <span id="r_a_label" class="show_switch w120 color_a">Amino acid</span>
+    </span>
+    <span id="show_c" class="ctrl show_level" level="c"><input type="radio" name="mode" id="r_c" value="c">
+      <span id="r_c_label" class="show_switch w120 color_c">Coding</span>
+    </span>
+    <span id="show_t" class="ctrl show_level" level="t"><input type="radio" name="mode" id="r_t" value="t">
+      <span id="r_t_label" class="show_switch w120 color_t">Transcript</span>
+    </span>
+    <span id="show_g" class="ctrl show_level" level="g"><input type="radio" name="mode" id="r_g" value="g">
+      <span id="r_g_label" class="show_switch w120 color_g">Genebody</span>
+    </span>
+    <br>
+    <span id="show_ac" class="ctrl show_level" level="ac"><input type="radio" name="mode" id="r_ac" value="ac">
+      <span id="r_a_label" class="show_switch w60 b_l color_a">A</span><span id="r_c_label" class="show_switch w60 b_r color_c">C</span>
+    </span>
+    <span id="show_act" class="ctrl show_level" level="act"><input type="radio" name="mode" id="r_act" value="act">
+      <span id="r_a_label" class="show_switch w40 b_l color_a">A</span><span id="r_c_label" class="show_switch w40 b_c color_c">C</span><span id="r_t_label" class="show_switch w40 b_r color_t">T</span>
+    </span>
+    <span id="show_actg" class="ctrl show_level" level="actg"><input type="radio" name="mode" id="r_actg" value="actg">
+      <span id="r_a_label" class="show_switch w30 b_l color_a">A</span><span id="r_c_label" class="show_switch w30 b_c color_c">C</span><span id="r_t_label" class="show_switch w30 b_c color_t">T</span><span id="r_g_label" class="show_switch w30 b_r color_g">G</span>
+    </span>
+    <br>
+    <label class="ctrl_label">Search IDs:</label> <input type="text" class="ctrl_txt" id="search_ids" size="60" placeholder="e.g. a0001c0001t0001 a2c1t1 t1">
+    <br>
+    <label class="ctrl_label">Highlight IDs:</label> <input type="text" class="ctrl_txt" id="highlight_ids" size="60" placeholder="e.g. a0001c0001t0001 a2c1t1 t1">
+    <br>
+    <label class="ctrl_label">Highlight positions:</label> <input type="text" class="ctrl_txt" id="highlight_positions" size="60" placeholder="e.g. 111810388,111811182">
+    <br>
+    <label class="ctrl_label">Change scale:</label> <div id="scale_button_bg"> <div id="scale_button" class="ctrl"></div></div>
+    <button type="button" id="download_png" class="download_button" title="Download the whole view as a PNG image">Download PNG</button><span id="download_msg"></span>
+  </div>
+  <div class="scroll scroll_height_ctrl_show" id="haplotype_view_scroll">
+    <!-- the whole viewer is drawn on a viewport-sized canvas (sticky); #haplotype_view has the size of the whole content -->
+    <div class="viewer" id="haplotype_view">
+      <canvas id="haplotype_canvas"></canvas>
+    </div>
+  </div>
+</div>
