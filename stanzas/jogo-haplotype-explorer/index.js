@@ -592,6 +592,182 @@ export default class JogoHaplotypeExplorer extends Stanza {
       }, SORT_DURATION + 50);
     }
 
+    //=============================================================
+    //// PNG download: the whole viewer (including rows / columns not rendered in the DOM) is drawn on a canvas from the data
+    const PNG = {
+      FONT_SIZE: 16, LETTER_SPACING: 6, ROW_H: 23, PAD_L: 20, BTN_W: 16, FREQ_SQ_MR: 8,
+      FREQ_Y: 4, FREQ_H: 20, REGION_Y: 34, REGION_H: 18, ROWS_Y: 64, PAD_B: 20
+    };
+    const PNG_FONT = PNG.FONT_SIZE + "px 'Courier New', monospace";
+    const PNG_FONT_BOLD = "bold " + PNG_FONT;
+    const PNG_TYPE_COLOR = {a: "#117D00", c: "#3497E3", t: "#F75445", g: "#EB9100"};
+    const PNG_REGION_COLOR = {a: "#C9DE8E", c: "#ABECED", t: "#FCCCCC", g: "#FEE487"};
+    const PNG_HL_FILL = "rgb(255 255 0 / 0.5)";
+    const PNG_HL_STROKE = "#ffb20d";
+    const png_sort_button = new Image();
+    png_sort_button.src = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAATCAIAAAArl3v+AAAACXBIWXMAABYlAAAWJQFJUiTwAAAA3UlEQVQokX3SMQ6DMAwFUDcdk5092eEArJCzwMoBkFhYIh+AI7Cwk5ljwMTEnAO4olRpKW3+ksh6ciQ7QM9M0+Scoz/Z0TiOWZbVdf2bEN3zPG/bFgDWdd22LU1TuIQlSRJF0VG21hpjLgaYEKJpGs55wDEAUEohYsCx4wg75m8Bxz66/nW3fVbnLMtSFIUvlWXJ4JJhGHxJSqm1/kbGGGutF4gohDg99yk4513XHXN+d/oSiOg38UJXoZQ6zSksAOAex3Hf9wGxd9JaSykDYg8ROeeqqprn+eePI6IH/fHDFR20o4MAAAAASUVORK5CYII=";
+
+    // rounded rectangle path (ctx.roundRect is not available on older browsers)
+    const png_rrect = (ctx, x, y, w, h, r) => {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    };
+
+    // layout of the current view for the image
+    const png_layout = () => {
+      const ctx = document.createElement("canvas").getContext("2d");
+      ctx.font = PNG_FONT;
+      const char_w = ctx.measureText("A").width;
+      const cols = var_freq.find(d => d.level == view.level)?.var_data || [];
+      const id_len = level_list.find(d => d.level == view.level)?.space.length ?? 5;
+      const pitch = char_w + PNG.LETTER_SPACING;
+      const freq_sq_x = PNG.PAD_L + PNG.BTN_W;
+      const id_x = freq_sq_x + 2 * char_w + PNG.FREQ_SQ_MR;
+      const seq_x0 = id_x + (id_len + 2) * char_w; // "<id>: " then sequence
+      // highlighted columns from "Highlight positions" (pos or pos-ref-alt)
+      const hl_cols = new Set();
+      const input = this.root.querySelector("#highlight_positions");
+      if (input && !input.disabled) {
+	input.value.trim().split(/[\s\,]+/).forEach(pos => {
+	  if (pos.match(/^\d+$/)) {
+	    cols.forEach((c, i) => { if (c.pos == pos) hl_cols.add(i); });
+	  } else if (pos.match(/\d-/)) {
+	    const tmp = pos.split(/-/);
+	    const id = tmp[1] + tmp[0] + tmp[2] + "_f";
+	    cols.forEach((c, i) => { if (c.popup_id == id) hl_cols.add(i); });
+	  }
+	});
+      }
+      return {
+	char_w, cols, id_len, pitch, freq_sq_x, id_x, seq_x0, hl_cols,
+	col_x: (i) => seq_x0 + i * pitch,
+	w: seq_x0 + cols.length * pitch + PNG.PAD_L,
+	h: PNG.ROWS_Y + view.list.length * PNG.ROW_H + PNG.PAD_B
+      };
+    };
+
+    const png_draw = (ctx, L) => {
+      const {cols, pitch: p, col_x, char_w} = L;
+      const LS = PNG.LETTER_SPACING;
+      const rows_bottom = PNG.ROWS_Y + view.list.length * PNG.ROW_H;
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "left";
+      // variant frequency row & region level row
+      cols.forEach((c, i) => {
+	ctx.fillStyle = c.color;
+	png_rrect(ctx, col_x(i) - LS / 2, PNG.FREQ_Y, p, PNG.FREQ_H, 5);
+	ctx.fill();
+	ctx.fillStyle = PNG_REGION_COLOR[c.level.slice(-1)];
+	ctx.fillRect(col_x(i) - LS / 2, PNG.REGION_Y, p + 0.5, PNG.REGION_H);
+      });
+      // highlighted positions
+      for (const i of L.hl_cols) {
+	const x = col_x(i) - LS / 2;
+	const top = PNG.REGION_Y + PNG.REGION_H;
+	const h = rows_bottom + 10 - top;
+	ctx.fillStyle = PNG_HL_FILL;
+	ctx.fillRect(x, top, p, h);
+	ctx.strokeStyle = PNG_HL_STROKE;
+	ctx.lineWidth = 1;
+	ctx.strokeRect(x + 0.5, top + 0.5, p - 1, h - 1);
+      }
+      // haplotype rows
+      const seq_w = cols.length * p;
+      view.list.forEach((d, r) => {
+	const hapid = d.id;
+	const vars = hapid2var[hapid];
+	const y = PNG.ROWS_Y + r * PNG.ROW_H;
+	const yc = y + PNG.ROW_H / 2 + 1;
+	if (view.sortable && png_sort_button.complete) {
+	  ctx.save();
+	  ctx.translate(PNG.PAD_L + PNG.BTN_W / 2, y + PNG.ROW_H / 2);
+	  ctx.rotate(-Math.PI / 2);
+	  ctx.drawImage(png_sort_button, -PNG.BTN_W / 2 + 2, -PNG.BTN_W / 2 + 2, 8, 8 * 19 / 12);
+	  ctx.restore();
+	}
+	ctx.fillStyle = hapid2color[hapid];
+	png_rrect(ctx, L.freq_sq_x, y + 2.5, 2 * char_w, PNG.ROW_H - 5, 5);
+	ctx.fill();
+	ctx.font = PNG_FONT_BOLD;
+	ctx.fillStyle = "#0d6efd";
+	ctx.fillText(hapid, L.id_x, yc);
+	ctx.font = PNG_FONT;
+	ctx.fillStyle = "#000000";
+	ctx.fillText(":", L.id_x + L.id_len * char_w, yc);
+	if (view.highlight.has(hapid)) {
+	  ctx.fillStyle = PNG_HL_FILL;
+	  png_rrect(ctx, L.seq_x0 - 10, y + 1.5, seq_w - LS + 15, PNG.ROW_H - 3, 5);
+	  ctx.fill();
+	  ctx.strokeStyle = PNG_HL_STROKE;
+	  ctx.lineWidth = 1;
+	  ctx.stroke();
+	}
+	for (let i = 0; i < vars.length; i++) {
+	  if (!vars[i].type) continue;
+	  ctx.fillStyle = PNG_TYPE_COLOR[vars[i].type];
+	  ctx.fillRect(col_x(i) - LS / 2, y + 1.5, p, PNG.ROW_H - 3);
+	}
+	let font = PNG_FONT;
+	for (let i = 0; i < vars.length; i++) {
+	  const v = vars[i];
+	  if (!v.char) continue;
+	  const f = v.type && bold_ids.has(v.popup_id) ? PNG_FONT_BOLD : PNG_FONT;
+	  if (f != font) {
+	    font = f;
+	    ctx.font = font;
+	  }
+	  ctx.fillStyle = v.type ? "#ffffff" : "#000000";
+	  ctx.fillText(v.char, col_x(i), yc);
+	}
+      });
+    };
+
+    const download_image = async () => {
+      const msg = this.root.querySelector("#download_msg");
+      const button = this.root.querySelector("#download_png");
+      if (!view.level || button.disabled) return;
+      button.disabled = true;
+      msg.textContent = "generating...";
+      await new Promise(res => setTimeout(res, 20)); // let the message be painted
+      const L = png_layout();
+      const {w, h} = L;
+      // 2x resolution, reduced only when exceeding canvas size limits: 32767 px per side, ~268M px area (Chrome)
+      let ratio = Math.min(2, 32000 / w, 32000 / h, Math.sqrt(2.5e8 / (w * h)));
+      let blob = null;
+      for (let i = 0; i < 4 && !blob; i++, ratio /= 2) {
+	const canvas = document.createElement("canvas");
+	canvas.width = Math.max(Math.floor(w * ratio), 1);
+	canvas.height = Math.max(Math.floor(h * ratio), 1);
+	const ctx = canvas.getContext("2d");
+	if (!ctx) continue;
+	ctx.fillStyle = "#ffffff";
+	ctx.fillRect(0, 0, canvas.width, canvas.height);
+	ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+	png_draw(ctx, L);
+	blob = await new Promise(res => canvas.toBlob(res, "image/png"));
+	canvas.width = canvas.height = 0; // release memory
+      }
+      button.disabled = false;
+      if (!blob) {
+	msg.textContent = "failed (image too large)";
+	return;
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = (stanza_title || symbol || "haplotype") + "_" + view.level + ".png";
+      this.root.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      msg.textContent = "";
+    };
+
     const add_var_freq  = (min, max, level, v, total, var_freq) => {
       for (let i = min; i <= max; i++) {
 	var_freq[i].var_data.push({
@@ -664,6 +840,11 @@ export default class JogoHaplotypeExplorer extends Stanza {
       this._jogoHapResizeObserver?.disconnect();
       this._jogoHapResizeObserver = new ResizeObserver(schedule_render); // e.g. parent display: none -> block
       this._jogoHapResizeObserver.observe(scroll_el);
+      // Download image
+      this.root.querySelector("#download_png").addEventListener("click", (e) => {
+	e.preventDefault();
+	download_image();
+      });
       // Add click event
       this.root.querySelectorAll(".show_level").forEach(el => {
 	el.addEventListener("click", e => {

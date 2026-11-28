@@ -248,6 +248,29 @@ main {
 	    }
 	}
 
+	.download_button {
+	    margin-left: 12px;
+	    padding: 3px 12px;
+	    border: 2px solid #888888;
+	    border-radius: 12px;
+	    background-color: #ffffff;
+	    color: #555555;
+	    font-size: 14px;
+	    cursor: pointer;
+	    vertical-align: top;
+	}
+	.download_button:hover {
+	    background-color: #eeeeee;
+	}
+	.download_button:disabled {
+	    cursor: wait;
+	    opacity: 0.6;
+	}
+	#download_msg {
+	    margin-left: 8px;
+	    color: #888888;
+	}
+
 	.open_button {
 	    background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAATCAIAAAArl3v+AAAACXBIWXMAABYlAAAWJQFJUiTwAAAA3UlEQVQokX3SMQ6DMAwFUDcdk5092eEArJCzwMoBkFhYIh+AI7Cwk5ljwMTEnAO4olRpKW3+ksh6ciQ7QM9M0+Scoz/Z0TiOWZbVdf2bEN3zPG/bFgDWdd22LU1TuIQlSRJF0VG21hpjLgaYEKJpGs55wDEAUEohYsCx4wg75m8Bxz66/nW3fVbnLMtSFIUvlWXJ4JJhGHxJSqm1/kbGGGutF4gohDg99yk4513XHXN+d/oSiOg38UJXoZQ6zSksAOAex3Hf9wGxd9JaSykDYg8ROeeqqprn+eePI6IH/fHDFR20o4MAAAAASUVORK5CYII=");
 	    display: inline-block;
