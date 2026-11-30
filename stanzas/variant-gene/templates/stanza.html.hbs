@@ -1,22 +1,46 @@
 {{#with error}}
   <div class="alert alert-danger">{{message}}</div>
 {{else}}
-  {{#each genes}}
-    <dl class="variant-gene-list">
-      <dt>HGNC/Approved name</dt>
-      <dd>{{approved_name}}</dd>
-
-      <dt>HGNC/Approved symbol</dt>
-      <dd><a href="{{href}}">{{symbol}}</a></dd>
-
-      <dt>HGNC/Alias name</dt>
-      <dd>
-        <ul class="gene-values">
-          {{#each synonym}}
-            <li>{{this}}</li>
+  {{!-- variant-summary と同じく「HGNC」1行の中に、遺伝子ごとに「サブタイトル + 値」で並べる。
+        遺伝子の数が変わっても表の形が変わらず、HGNC/Approved などのラベルの繰り返しも避けられるため。
+        遺伝子が無いバリアントでも形を変えないよう、HGNC は N/A として残す --}}
+  <dl class="variant-gene-list">
+    <dt class="gene-label">HGNC</dt>
+    <dd class="gene-value">
+      {{#if genes.length}}
+        <ul class="gene-list">
+          {{#each genes}}
+            <li class="gene">
+              {{!-- Gene セクションは別名まで並ぶため、symbol / name / alias を1行ずつに分けて読みやすくする。
+                    値は .source-value で1つの塊にし、折り返しはまずサブタイトルの後で起きるようにする --}}
+              <div class="gene-row">
+                <span class="source-name">Approved symbol</span>
+                <span class="source-value"><a href="{{href}}">{{symbol}}</a></span>
+              </div>
+              <div class="gene-row">
+                <span class="source-name">Approved name</span>
+                <span class="source-value">{{approved_name}}</span>
+              </div>
+              {{!-- 別名には「BRCA1/BRCA2-containing complex, subunit 2」のように「,」や「/」を含むものがあるため、
+                    記号で区切らず1別名1行にして境目を取り違えないようにする --}}
+              <div class="gene-row">
+                <span class="source-name">Alias name</span>
+                {{#if synonym.length}}
+                  <ul class="alias-list">
+                    {{#each synonym}}
+                      <li class="source-value">{{this}}</li>
+                    {{/each}}
+                  </ul>
+                {{else}}
+                  <span class="not-available">N/A</span>
+                {{/if}}
+              </div>
+            </li>
           {{/each}}
         </ul>
-      </dd>
-    </dl>
-  {{/each}}
+      {{else}}
+        <span class="not-available">N/A</span>
+      {{/if}}
+    </dd>
+  </dl>
 {{/with}}
