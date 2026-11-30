@@ -42,35 +42,65 @@ main {
         font-weight: bold;
       }
 
-      &:nth-of-type(odd) {
+      // 左列のセルに中央の仕切り線を引く。:nth-of-type で数えるとセルの増減で左右がずれるため、クラスで明示する。
+      &.-left {
         border-right: 1px solid var(--color-table-border);
       }
     }
 
     // ──────────────────────────────────────────────────
-    // 重なり合う遺伝子（複数行）
-    // 4カラムでは2つ目以降の遺伝子のラベルを隠し、まとまりを見せる。
-    // visibility で隠すのはラベルだけにして、セルの罫線は残すため。
-    .-repeat > .label {
-      visibility: hidden;
+    // HGNC 行（重なり合う遺伝子）
+    // 破線を中央の仕切り線まで届かせるため、右の余白はセルではなく各遺伝子の行に持たせる。
+    .gene-value {
+      padding-right: 0;
+      white-space: normal;
     }
 
-    // 遺伝子の境目は太線にせず破線にして、同じ遺伝子内の実線と区別する
-    .-gene-end {
-      border-bottom-style: dashed;
+    .gene-list {
+      width: 100%;
+      padding: 0;
+      margin: 0;
+      list-style: none;
     }
 
+    .gene {
+      padding-right: 10px;
+    }
+
+    // 遺伝子の境目は太線にせず破線にして、行の区切りの実線と区別する
+    .gene + .gene {
+      padding-top: 3px;
+      margin-top: 3px;
+      border-top: 1px dashed var(--color-table-border);
+    }
+
+    // サブタイトルと値の組は Links stanza の .source と同じ見た目にそろえる
+    .source {
+      display: inline-block;
+      max-width: 100%;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+
+    .source-name {
+      margin-right: 4px;
+      font-size: 12px;
+      color: var(--color-black);
+    }
+
+    .source-separator {
+      white-space: pre;
+    }
+
+    // HGNC が複数行になっても、CADD は行の中央ではなく上にそろえて読み始めの位置を合わせる
+    .cadd-label,
     .cadd-value {
-      .not-available {
-        font-weight: normal;
-        color: var(--color-gray);
-      }
+      align-items: flex-start;
     }
 
-    // CADD行は右側にペアとなるdt/ddが無いため、空セルで残りの列を埋めて
-    // 中央の仕切り線(cadd-valueのborder-right)と行全体のborder-bottomを両立させる。
-    .cadd-filler {
-      grid-column: 3 / -1;
+    .not-available {
+      font-weight: normal;
+      color: var(--color-gray);
     }
 
     @container (width <= 580px) {
@@ -80,24 +110,9 @@ main {
         overflow-wrap: anywhere;
         white-space: normal;
 
-        &:nth-of-type(odd) {
+        &.-left {
           border-right: none;
         }
-      }
-
-      // 1カラムでは symbol と name が上下に分かれるため、ラベルを全行に出して区別できるようにする
-      .-repeat > .label {
-        visibility: visible;
-      }
-
-      // 1カラムでは遺伝子の境目は name 行の下だけ。symbol 行の下は同じ遺伝子内なので実線に戻す
-      .-gene-end:not(.gene-name) {
-        border-bottom-style: solid;
-      }
-
-      // 1カラムレイアウトでは各dt/ddが自然に行全体を占めるため、埋め用セルは不要
-      .cadd-filler {
-        display: none;
       }
     }
   }

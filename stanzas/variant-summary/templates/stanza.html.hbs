@@ -4,7 +4,7 @@
   <div>
     <dl class="variant-summary-list">
       <dt>Position</dt>
-      <dd>
+      <dd class="-left">
         {{#with result}}
           <span class="chromosome">{{chr}}</span>:<span class="position">{{position}}</span>
           <span class="assembly">({{assembly}})</span>
@@ -21,25 +21,35 @@
         {{/with}}
       </dd>
 
-      {{!-- 重なり合う遺伝子は1遺伝子1行にし、symbol と name の対応が画面幅や折り返しでずれないようにする。
-            2つ目以降の遺伝子のラベルは -repeat で4カラム時だけ隠す（1カラムでは symbol/name の区別に必要なため表示）。
-            遺伝子の境目は -gene-end で破線にする --}}
-      {{#each genes}}
-        <dt class="{{#unless @first}}-repeat{{/unless}}{{#unless @last}} -gene-end{{/unless}}"><span class="label">HGNC/Approved symbol</span></dt>
-        <dd class="{{#unless @last}}-gene-end{{/unless}}">
-          {{#if hgnc_url}}
-            <a href="{{hgnc_url}}">{{symbol}}</a>
-          {{else}}
-            {{symbol}}
-          {{/if}}
-        </dd>
-
-        <dt class="gene-name{{#unless @first}} -repeat{{/unless}}{{#unless @last}} -gene-end{{/unless}}"><span class="label">HGNC/Approved name</span></dt>
-        <dd class="gene-name{{#unless @last}} -gene-end{{/unless}}">{{approved_name}}</dd>
-      {{/each}}
+      {{!-- 重なり合う遺伝子は Links と同じく「サブタイトル + 値」で1遺伝子1行に並べる。
+            遺伝子の数が変わっても行の形が変わらず、HGNC/Approved の繰り返しも避けられるため。
+            HGNC を左、CADD を右に置いて Position / Ref・Alt と同じ左右2列にそろえる。
+            遺伝子が無いバリアントでも行の形を変えないよう、HGNC は N/A として残す --}}
+      <dt>HGNC</dt>
+      <dd class="gene-value -left">
+        {{#if genes.length}}
+          <ul class="gene-list">
+            {{#each genes}}
+              <li class="gene">
+                {{!-- 「,」の前に空白が入らないよう、値と区切りは改行せずに続けて書く --}}
+                <span class="source">
+                  <span class="source-name">Approved symbol</span>
+                  {{#if hgnc_url}}<a href="{{hgnc_url}}">{{symbol}}</a>{{else}}{{symbol}}{{/if}}<span class="source-separator">&#8288;, </span>
+                </span>
+                <span class="source">
+                  <span class="source-name">Approved name</span>
+                  {{approved_name}}
+                </span>
+              </li>
+            {{/each}}
+          </ul>
+        {{else}}
+          <span class="not-available">N/A</span>
+        {{/if}}
+      </dd>
 
       {{#with result}}
-        <dt>CADD (PHRED score)</dt>
+        <dt class="cadd-label">CADD (PHRED score)</dt>
         <dd class="cadd-value">
           {{#if cadd_phred}}
             <span
@@ -50,7 +60,6 @@
             <span class="not-available">N/A</span>
           {{/if}}
         </dd>
-        <dd class="cadd-filler" aria-hidden="true"></dd>
       {{/with}}
     </dl>
   </div>
