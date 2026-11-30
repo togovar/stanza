@@ -67,11 +67,11 @@ main {
       padding-right: 10px;
     }
 
-    // 遺伝子の境目は太線にせず破線にして、行の区切りの実線と区別する
+    // 遺伝子の境目は variant-gene stanza と同じ細い実線にそろえる
     .gene + .gene {
       padding-top: 3px;
       margin-top: 3px;
-      border-top: 1px dashed var(--color-table-border);
+      border-top: 1px solid var(--color-table-border);
     }
 
     // サブタイトルと値の組は Links stanza の .source と同じ見た目にそろえる
