@@ -101,7 +101,8 @@ main {
       white-space: pre;
     }
 
-    // HGNC が複数行になっても、CADD は行の中央ではなく上にそろえて読み始めの位置を合わせる
+    // HGNC が複数行になっても、HGNC と CADD は行の中央ではなく上にそろえて読み始めの位置を合わせる
+    .gene-label,
     .cadd-label,
     .cadd-value {
       align-items: flex-start;
