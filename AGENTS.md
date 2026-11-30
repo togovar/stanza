@@ -102,6 +102,7 @@
 - `@import` は使わず、既存と同じく `@use` を使う。
 - `style.scss` では基本的に `main { ... }` 配下へ閉じ、他stanzaへ漏れるグローバルセレクタを増やさない。
 - DataTablesや既存vendor CSSの上書きは、`assets/css/components/_dataTable_wrapper.scss` など既存の責務を確認してから行う。
+- 1つのセル内に「サブタイトル + 値」を並べる表示（`variant-links` / `variant-summary` / `variant-gene` の `.source-name` と値）では、幅が狭くなったときに値の途中で細かく折り返さない。折り返しの優先順は「値どうしの区切り（`,` など）の後 → サブタイトルの後 → 値の中」とする。値は `inline-block` の塊にするか、stanza幅が `580px` 以下（`@container (width <= 580px)`）のときにサブタイトルと値を縦積みにする。
 
 ## テンプレート方針
 
