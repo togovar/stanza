@@ -31,14 +31,15 @@
           <ul class="gene-list">
             {{#each genes}}
               <li class="gene">
-                {{!-- 「,」の前に空白が入らないよう、値と区切りは改行せずに続けて書く --}}
+                {{!-- 「,」の前に空白が入らないよう、値と区切りは改行せずに続けて書く。
+                      値は .source-value で1つの塊にし、折り返しはまずサブタイトルの後で起きるようにする --}}
                 <span class="source">
                   <span class="source-name">Approved symbol</span>
-                  {{#if hgnc_url}}<a href="{{hgnc_url}}">{{symbol}}</a>{{else}}{{symbol}}{{/if}}<span class="source-separator">&#8288;, </span>
+                  <span class="source-value">{{#if hgnc_url}}<a href="{{hgnc_url}}">{{symbol}}</a>{{else}}{{symbol}}{{/if}}<span class="source-separator">&#8288;, </span></span>
                 </span>
                 <span class="source">
                   <span class="source-name">Approved name</span>
-                  {{approved_name}}
+                  <span class="source-value">{{approved_name}}</span>
                 </span>
               </li>
             {{/each}}

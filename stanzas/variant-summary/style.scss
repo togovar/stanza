@@ -88,6 +88,15 @@ main {
       color: var(--color-black);
     }
 
+    // 値を1つの塊にして、幅が足りないときはまずサブタイトルの後で改行させる。
+    // 値だけで1行に収まらない場合に限り、値の中で折り返す。
+    .source-value {
+      display: inline-block;
+      max-width: 100%;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+
     .source-separator {
       white-space: pre;
     }
