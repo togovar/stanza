@@ -62,7 +62,7 @@ interface VariantSummaryDisplayData extends Omit<
 
 /**
  * Handlebars テンプレートへ渡す遺伝子の表示データ。
- * 複数 synonym が返る binding から1遺伝子分に集約している。
+ * 重なり合う遺伝子ごとに返る binding を HGNC ID 単位で1件に集約している。
  */
 interface GeneDisplayData {
   symbol?: string;
@@ -74,8 +74,8 @@ interface GeneDisplayData {
 /** renderTemplate に渡すパラメータ全体。エラー時は result を持たない。 */
 interface TemplateRenderParams
   extends SparqlistTemplateRenderParams<VariantSummaryDisplayData> {
-  /** 遺伝子情報。バリアントが遺伝子領域外の場合は undefined。 */
-  gene?: GeneDisplayData;
+  /** 遺伝子情報。重なり合う遺伝子があれば複数件、遺伝子領域外なら空配列。 */
+  genes?: GeneDisplayData[];
 }
 
 // ============================================================
@@ -108,23 +108,39 @@ const convertSummaryBindingToDisplayData = (
 };
 
 /**
- * variant_summary バインディングから遺伝子表示データを組み立てる。
- * バリアントが遺伝子領域外の場合は symbol 等が undefined になるため、
- * その場合は表示データなし（undefined）として扱う。
+ * 重なり合う遺伝子（例: BRCA2 と ZAR1L）を取りこぼさないよう、全バインディングを HGNC ID ごとに集約する。
+ * SPARQL は遺伝子ごとに別バインディングを返すため、先頭1件だけを見ると片方の遺伝子しか表示されない。
+ * バリアントが遺伝子領域外の場合は symbol が未束縛なので空配列になる。
+ * 表示順を毎回同じにするため、シンボルのアルファベット順に並べる。
  */
-const convertSummaryBindingToGeneDisplayData = (
-  binding: VariantSummarySparqlBinding,
-): GeneDisplayData | undefined => {
-  if (!binding.symbol) {
-    return undefined;
+const convertSummaryBindingsToGeneDisplayData = (
+  bindings: VariantSummarySparqlBinding[],
+): GeneDisplayData[] => {
+  const genesByKey = new Map<string, GeneDisplayData>();
+
+  for (const binding of bindings) {
+    if (!binding.symbol) {
+      continue;
+    }
+
+    const key = binding.hgnc ?? binding.symbol;
+    if (genesByKey.has(key)) {
+      continue;
+    }
+
+    genesByKey.set(key, {
+      symbol: binding.symbol,
+      // TogoVar内部の遺伝子ページへのリンク。hgnc は "http://identifiers.org/hgnc/{id}" 形式のURIなので末尾のIDを取り出す。
+      hgnc_url: binding.hgnc
+        ? `/gene/${binding.hgnc.split("/").pop()}`
+        : undefined,
+      approved_name: binding.approved_name,
+    });
   }
 
-  return {
-    symbol: binding.symbol,
-    // TogoVar内部の遺伝子ページへのリンク。hgnc は "http://identifiers.org/hgnc/{id}" 形式のURIなので末尾のIDを取り出す。
-    hgnc_url: binding.hgnc ? `/gene/${binding.hgnc.split("/").pop()}` : undefined,
-    approved_name: binding.approved_name,
-  };
+  return [...genesByKey.values()].sort((a, b) =>
+    (a.symbol ?? "").localeCompare(b.symbol ?? ""),
+  );
 };
 
 // ============================================================
@@ -156,8 +172,8 @@ export default class VariantSummary extends Stanza {
 
       templateParams.result =
         convertSummaryBindingToDisplayData(firstBinding);
-      templateParams.gene =
-        convertSummaryBindingToGeneDisplayData(firstBinding);
+      templateParams.genes =
+        convertSummaryBindingsToGeneDisplayData(bindings);
     } catch (reason) {
       templateParams.error = {
         message: reason instanceof Error ? reason.message : String(reason),

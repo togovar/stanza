@@ -47,6 +47,19 @@ main {
       }
     }
 
+    // ──────────────────────────────────────────────────
+    // 重なり合う遺伝子（複数行）
+    // 4カラムでは2つ目以降の遺伝子のラベルを隠し、まとまりを見せる。
+    // visibility で隠すのはラベルだけにして、セルの罫線は残すため。
+    .-repeat > .label {
+      visibility: hidden;
+    }
+
+    // 遺伝子の境目は太線にせず破線にして、同じ遺伝子内の実線と区別する
+    .-gene-end {
+      border-bottom-style: dashed;
+    }
+
     .cadd-value {
       .not-available {
         font-weight: normal;
@@ -70,6 +83,16 @@ main {
         &:nth-of-type(odd) {
           border-right: none;
         }
+      }
+
+      // 1カラムでは symbol と name が上下に分かれるため、ラベルを全行に出して区別できるようにする
+      .-repeat > .label {
+        visibility: visible;
+      }
+
+      // 1カラムでは遺伝子の境目は name 行の下だけ。symbol 行の下は同じ遺伝子内なので実線に戻す
+      .-gene-end:not(.gene-name) {
+        border-bottom-style: solid;
       }
 
       // 1カラムレイアウトでは各dt/ddが自然に行全体を占めるため、埋め用セルは不要

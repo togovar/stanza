@@ -43,6 +43,12 @@ main {
       }
     }
 
+    // 重なり合う遺伝子ごとのブロックを区切り、どの別名がどの遺伝子のものか見分けやすくする。
+    & + .variant-gene-list {
+      margin-top: 12px;
+      border-top: 1px solid var(--color-table-border);
+    }
+
     .gene-values {
       padding: 0;
       margin: 0;

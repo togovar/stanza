@@ -1,19 +1,13 @@
 {{#with error}}
   <div class="alert alert-danger">{{message}}</div>
 {{else}}
-  {{#with result}}
+  {{#each genes}}
     <dl class="variant-gene-list">
       <dt>HGNC/Approved name</dt>
       <dd>{{approved_name}}</dd>
 
       <dt>HGNC/Approved symbol</dt>
-      <dd>
-        <ul class="gene-values">
-          {{#each symbol}}
-            <li><a href="{{href}}">{{value}}</a></li>
-          {{/each}}
-        </ul>
-      </dd>
+      <dd><a href="{{href}}">{{symbol}}</a></dd>
 
       <dt>HGNC/Alias name</dt>
       <dd>
@@ -24,5 +18,5 @@
         </ul>
       </dd>
     </dl>
-  {{/with}}
+  {{/each}}
 {{/with}}
