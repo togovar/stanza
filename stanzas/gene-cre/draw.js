@@ -26,14 +26,14 @@ const L = {
   baselineGap: 9,
   blockHeight: 13,
   blockRow: 17,
-  trackGap: 30,
-  cardHeight: 34,
+  trackGap: 18,
+  cardHeight: 28,
   cardNameHeight: 18,
   cardGap: 18,
   cardMinWidth: 104,
   cardMaxWidth: 184,
-  linkHeight: 140,
-  emptyLinkHeight: 64,
+  linkHeight: 104,
+  emptyLinkHeight: 48,
   minPlotWidth: 520,
 };
 
