@@ -109,6 +109,7 @@ export default class GeneCre extends Stanza {
         primary_symbol: cre.orth[primary].symbol,
         secondary_species: secondary,
         secondary_symbol: cre.orth[secondary].symbol,
+        hide_focus_panel: this.params.hide_focus_panel,
       },
     });
 
