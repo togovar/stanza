@@ -1,9 +1,43 @@
 import { S as Stanza, d as defineStanzaElement } from './stanza-a61f9e15.js';
-import { u as unwrapValueFromBinding, g as grouping } from './utils-97dc77a0.js';
+import { u as unwrapValueFromBinding } from './utils-97dc77a0.js';
 import { R as ROBOTO_CONDENSED_CSS_URL } from './constants-c005a6eb.js';
 import { a as buildIdentifierQueryString } from './sparqlist-0870b0c9.js';
 
+/**
+ * 重なり合う遺伝子（例: BRCA2 と ZAR1L）を混ぜずに表示するため、バインディングを HGNC ID ごとにまとめる。
+ * SPARQL は遺伝子 × 別名ごとに1行返すので、全行をまとめて集約すると
+ * 先頭遺伝子の名前・リンクに他の遺伝子のシンボルや別名が混ざってしまう。
+ * 表示順を毎回同じにするため、シンボルのアルファベット順に並べる。
+ */
+const groupBindingsByGene = (bindings) => {
+  const genesByKey = new Map();
+
+  for (const binding of bindings) {
+    if (!binding.hgnc || !binding.symbol) {
+      continue;
+    }
+
+    let gene = genesByKey.get(binding.hgnc);
+    if (!gene) {
+      gene = {
+        href: `/gene/${binding.hgnc.split("/").slice(-1)[0]}`,
+        symbol: binding.symbol,
+        approved_name: binding.approved_name,
+        synonym: [],
+      };
+      genesByKey.set(binding.hgnc, gene);
+    }
+
+    if (binding.synonym && !gene.synonym.includes(binding.synonym)) {
+      gene.synonym.push(binding.synonym);
+    }
+  }
+
+  return [...genesByKey.values()].sort((a, b) => a.symbol.localeCompare(b.symbol));
+};
+
 class VariantGene extends Stanza {
+  // Togostanza が描画ごとに呼ぶ入口。遺伝子ごとのブロックに分けてテンプレートへ渡す。
   async render() {
     this.importWebFontCSS(ROBOTO_CONDENSED_CSS_URL);
 
@@ -23,21 +57,7 @@ class VariantGene extends Stanza {
       }
       throw new Error(sparqlist + " returns status " + res.status);
     }).then(json => {
-      const bindings = unwrapValueFromBinding(json);
-      const binding = bindings[0];
-
-      if (binding?.hgnc) {
-        const hgnc_id = binding.hgnc.split('/').slice(-1)[0]; // TODO: fix sparqlist
-        const href = `/gene/${hgnc_id}`;
-
-        binding.symbol = Array.from(new Set(grouping(bindings, "symbol").filter(v => v))).map(v => ({
-          href: href,
-          value: v
-        }));
-        binding.synonym = Array.from(new Set(grouping(bindings, "synonym").filter(v => v)));
-      }
-
-      return {result: {...binding}};
+      return {genes: groupBindingsByGene(unwrapValueFromBinding(json))};
     }).catch(e => ({error: {message: e.message}}));
 
     this.renderTemplate({
@@ -117,39 +137,56 @@ var templates = [
         return undefined
     };
 
-  return ((stack1 = lookupProperty(helpers,"with").call(depth0 != null ? depth0 : (container.nullContext || {}),(depth0 != null ? lookupProperty(depth0,"result") : depth0),{"name":"with","hash":{},"fn":container.program(2, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":4,"column":2},"end":{"line":27,"column":11}}})) != null ? stack1 : "");
+  return "  <dl class=\"variant-gene-list\">\n    <dt class=\"gene-label\">HGNC</dt>\n    <dd class=\"gene-value\">\n"
+    + ((stack1 = lookupProperty(helpers,"if").call(depth0 != null ? depth0 : (container.nullContext || {}),((stack1 = (depth0 != null ? lookupProperty(depth0,"genes") : depth0)) != null ? lookupProperty(stack1,"length") : stack1),{"name":"if","hash":{},"fn":container.program(2, data, 0),"inverse":container.program(7, data, 0),"data":data,"loc":{"start":{"line":10,"column":6},"end":{"line":43,"column":13}}})) != null ? stack1 : "")
+    + "    </dd>\n  </dl>\n";
 },"2":function(container,depth0,helpers,partials,data) {
-    var stack1, helper, alias1=depth0 != null ? depth0 : (container.nullContext || {}), lookupProperty = container.lookupProperty || function(parent, propertyName) {
+    var stack1, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
         }
         return undefined
     };
 
-  return "    <dl class=\"variant-gene-list\">\n      <dt>HGNC/Approved name</dt>\n      <dd>"
-    + container.escapeExpression(((helper = (helper = lookupProperty(helpers,"approved_name") || (depth0 != null ? lookupProperty(depth0,"approved_name") : depth0)) != null ? helper : container.hooks.helperMissing),(typeof helper === "function" ? helper.call(alias1,{"name":"approved_name","hash":{},"data":data,"loc":{"start":{"line":7,"column":10},"end":{"line":7,"column":27}}}) : helper)))
-    + "</dd>\n\n      <dt>HGNC/Approved symbol</dt>\n      <dd>\n        <ul class=\"gene-values\">\n"
-    + ((stack1 = lookupProperty(helpers,"each").call(alias1,(depth0 != null ? lookupProperty(depth0,"symbol") : depth0),{"name":"each","hash":{},"fn":container.program(3, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":12,"column":10},"end":{"line":14,"column":19}}})) != null ? stack1 : "")
-    + "        </ul>\n      </dd>\n\n      <dt>HGNC/Alias name</dt>\n      <dd>\n        <ul class=\"gene-values\">\n"
-    + ((stack1 = lookupProperty(helpers,"each").call(alias1,(depth0 != null ? lookupProperty(depth0,"synonym") : depth0),{"name":"each","hash":{},"fn":container.program(4, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":21,"column":10},"end":{"line":23,"column":19}}})) != null ? stack1 : "")
-    + "        </ul>\n      </dd>\n    </dl>\n";
+  return "        <ul class=\"gene-list\">\n"
+    + ((stack1 = lookupProperty(helpers,"each").call(depth0 != null ? depth0 : (container.nullContext || {}),(depth0 != null ? lookupProperty(depth0,"genes") : depth0),{"name":"each","hash":{},"fn":container.program(3, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":12,"column":10},"end":{"line":39,"column":19}}})) != null ? stack1 : "")
+    + "        </ul>\n";
 },"3":function(container,depth0,helpers,partials,data) {
-    var helper, alias1=depth0 != null ? depth0 : (container.nullContext || {}), alias2=container.hooks.helperMissing, alias3="function", alias4=container.escapeExpression, lookupProperty = container.lookupProperty || function(parent, propertyName) {
+    var stack1, helper, alias1=depth0 != null ? depth0 : (container.nullContext || {}), alias2=container.hooks.helperMissing, alias3="function", alias4=container.escapeExpression, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
         }
         return undefined
     };
 
-  return "            <li><a href=\""
-    + alias4(((helper = (helper = lookupProperty(helpers,"href") || (depth0 != null ? lookupProperty(depth0,"href") : depth0)) != null ? helper : alias2),(typeof helper === alias3 ? helper.call(alias1,{"name":"href","hash":{},"data":data,"loc":{"start":{"line":13,"column":25},"end":{"line":13,"column":33}}}) : helper)))
+  return "            <li class=\"gene\">\n              <div class=\"gene-row\">\n                <span class=\"source-name\">Approved symbol</span>\n                <span class=\"source-value\"><a href=\""
+    + alias4(((helper = (helper = lookupProperty(helpers,"href") || (depth0 != null ? lookupProperty(depth0,"href") : depth0)) != null ? helper : alias2),(typeof helper === alias3 ? helper.call(alias1,{"name":"href","hash":{},"data":data,"loc":{"start":{"line":18,"column":52},"end":{"line":18,"column":60}}}) : helper)))
     + "\">"
-    + alias4(((helper = (helper = lookupProperty(helpers,"value") || (depth0 != null ? lookupProperty(depth0,"value") : depth0)) != null ? helper : alias2),(typeof helper === alias3 ? helper.call(alias1,{"name":"value","hash":{},"data":data,"loc":{"start":{"line":13,"column":35},"end":{"line":13,"column":44}}}) : helper)))
-    + "</a></li>\n";
+    + alias4(((helper = (helper = lookupProperty(helpers,"symbol") || (depth0 != null ? lookupProperty(depth0,"symbol") : depth0)) != null ? helper : alias2),(typeof helper === alias3 ? helper.call(alias1,{"name":"symbol","hash":{},"data":data,"loc":{"start":{"line":18,"column":62},"end":{"line":18,"column":72}}}) : helper)))
+    + "</a></span>\n              </div>\n              <div class=\"gene-row\">\n                <span class=\"source-name\">Approved name</span>\n                <span class=\"source-value\">"
+    + alias4(((helper = (helper = lookupProperty(helpers,"approved_name") || (depth0 != null ? lookupProperty(depth0,"approved_name") : depth0)) != null ? helper : alias2),(typeof helper === alias3 ? helper.call(alias1,{"name":"approved_name","hash":{},"data":data,"loc":{"start":{"line":22,"column":43},"end":{"line":22,"column":60}}}) : helper)))
+    + "</span>\n              </div>\n              <div class=\"gene-row\">\n                <span class=\"source-name\">Alias name</span>\n"
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"synonym") : depth0)) != null ? lookupProperty(stack1,"length") : stack1),{"name":"if","hash":{},"fn":container.program(4, data, 0),"inverse":container.program(6, data, 0),"data":data,"loc":{"start":{"line":28,"column":16},"end":{"line":36,"column":23}}})) != null ? stack1 : "")
+    + "              </div>\n            </li>\n";
 },"4":function(container,depth0,helpers,partials,data) {
-    return "            <li>"
+    var stack1, lookupProperty = container.lookupProperty || function(parent, propertyName) {
+        if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
+          return parent[propertyName];
+        }
+        return undefined
+    };
+
+  return "                  <ul class=\"alias-list\">\n"
+    + ((stack1 = lookupProperty(helpers,"each").call(depth0 != null ? depth0 : (container.nullContext || {}),(depth0 != null ? lookupProperty(depth0,"synonym") : depth0),{"name":"each","hash":{},"fn":container.program(5, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":30,"column":20},"end":{"line":32,"column":29}}})) != null ? stack1 : "")
+    + "                  </ul>\n";
+},"5":function(container,depth0,helpers,partials,data) {
+    return "                      <li class=\"source-value\">"
     + container.escapeExpression(container.lambda(depth0, depth0))
     + "</li>\n";
+},"6":function(container,depth0,helpers,partials,data) {
+    return "                  <span class=\"not-available\">N/A</span>\n";
+},"7":function(container,depth0,helpers,partials,data) {
+    return "        <span class=\"not-available\">N/A</span>\n";
 },"compiler":[8,">= 4.3.0"],"main":function(container,depth0,helpers,partials,data) {
     var stack1, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
@@ -158,7 +195,7 @@ var templates = [
         return undefined
     };
 
-  return ((stack1 = lookupProperty(helpers,"with").call(depth0 != null ? depth0 : (container.nullContext || {}),(depth0 != null ? lookupProperty(depth0,"error") : depth0),{"name":"with","hash":{},"fn":container.program(0, data, 0),"inverse":container.program(1, data, 0),"data":data,"loc":{"start":{"line":1,"column":0},"end":{"line":28,"column":9}}})) != null ? stack1 : "");
+  return ((stack1 = lookupProperty(helpers,"with").call(depth0 != null ? depth0 : (container.nullContext || {}),(depth0 != null ? lookupProperty(depth0,"error") : depth0),{"name":"with","hash":{},"fn":container.program(0, data, 0),"inverse":container.program(1, data, 0),"data":data,"loc":{"start":{"line":1,"column":0},"end":{"line":46,"column":9}}})) != null ? stack1 : "");
 },"useData":true}]
 ];
 

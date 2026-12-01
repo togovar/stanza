@@ -1441,15 +1441,55 @@ main .variant-summary-list dd {
 main .variant-summary-list dd .chromosome {
   font-weight: bold;
 }
-main .variant-summary-list dd:nth-of-type(odd) {
+main .variant-summary-list dd.-left {
   border-right: 1px solid var(--color-table-border);
 }
-main .variant-summary-list .cadd-value .not-available {
+main .variant-summary-list .gene-value {
+  padding-right: 0;
+  white-space: normal;
+}
+main .variant-summary-list .gene-list {
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+main .variant-summary-list .gene {
+  padding-right: 10px;
+}
+main .variant-summary-list .gene + .gene {
+  padding-top: 3px;
+  margin-top: 3px;
+  border-top: 1px solid var(--color-table-border);
+}
+main .variant-summary-list .source {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+main .variant-summary-list .source-name {
+  margin-right: 4px;
+  font-size: 12px;
+  color: var(--color-black);
+}
+main .variant-summary-list .source-value {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+main .variant-summary-list .source-separator {
+  white-space: pre;
+}
+main .variant-summary-list .gene-label,
+main .variant-summary-list .cadd-label,
+main .variant-summary-list .cadd-value {
+  align-items: flex-start;
+}
+main .variant-summary-list .not-available {
   font-weight: normal;
   color: var(--color-gray);
-}
-main .variant-summary-list .cadd-filler {
-  grid-column: 3/-1;
 }
 @container (width <= 580px) {
   main .variant-summary-list {
@@ -1459,10 +1499,7 @@ main .variant-summary-list .cadd-filler {
     overflow-wrap: anywhere;
     white-space: normal;
   }
-  main .variant-summary-list dd:nth-of-type(odd) {
+  main .variant-summary-list dd.-left {
     border-right: none;
-  }
-  main .variant-summary-list .cadd-filler {
-    display: none;
   }
 }
