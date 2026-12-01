@@ -1,10 +1,44 @@
 import Stanza from "togostanza/stanza";
-import {grouping, unwrapValueFromBinding} from "togostanza/utils";
+import {unwrapValueFromBinding} from "togostanza/utils";
 
 import {ROBOTO_CONDENSED_CSS_URL} from "@/lib/constants";
 import {buildIdentifierQueryString} from "@/lib/sparqlist";
 
+/**
+ * 重なり合う遺伝子（例: BRCA2 と ZAR1L）を混ぜずに表示するため、バインディングを HGNC ID ごとにまとめる。
+ * SPARQL は遺伝子 × 別名ごとに1行返すので、全行をまとめて集約すると
+ * 先頭遺伝子の名前・リンクに他の遺伝子のシンボルや別名が混ざってしまう。
+ * 表示順を毎回同じにするため、シンボルのアルファベット順に並べる。
+ */
+const groupBindingsByGene = (bindings) => {
+  const genesByKey = new Map();
+
+  for (const binding of bindings) {
+    if (!binding.hgnc || !binding.symbol) {
+      continue;
+    }
+
+    let gene = genesByKey.get(binding.hgnc);
+    if (!gene) {
+      gene = {
+        href: `/gene/${binding.hgnc.split("/").slice(-1)[0]}`,
+        symbol: binding.symbol,
+        approved_name: binding.approved_name,
+        synonym: [],
+      };
+      genesByKey.set(binding.hgnc, gene);
+    }
+
+    if (binding.synonym && !gene.synonym.includes(binding.synonym)) {
+      gene.synonym.push(binding.synonym);
+    }
+  }
+
+  return [...genesByKey.values()].sort((a, b) => a.symbol.localeCompare(b.symbol));
+};
+
 export default class VariantGene extends Stanza {
+  // Togostanza が描画ごとに呼ぶ入口。遺伝子ごとのブロックに分けてテンプレートへ渡す。
   async render() {
     this.importWebFontCSS(ROBOTO_CONDENSED_CSS_URL);
 
@@ -24,21 +58,7 @@ export default class VariantGene extends Stanza {
       }
       throw new Error(sparqlist + " returns status " + res.status);
     }).then(json => {
-      const bindings = unwrapValueFromBinding(json);
-      const binding = bindings[0];
-
-      if (binding?.hgnc) {
-        const hgnc_id = binding.hgnc.split('/').slice(-1)[0]; // TODO: fix sparqlist
-        const href = `/gene/${hgnc_id}`
-
-        binding.symbol = Array.from(new Set(grouping(bindings, "symbol").filter(v => v))).map(v => ({
-          href: href,
-          value: v
-        }));
-        binding.synonym = Array.from(new Set(grouping(bindings, "synonym").filter(v => v)));
-      }
-
-      return {result: {...binding}};
+      return {genes: groupBindingsByGene(unwrapValueFromBinding(json))};
     }).catch(e => ({error: {message: e.message}}));
 
     this.renderTemplate({

@@ -1,6 +1,9 @@
 @use "@/assets/css/common";
 
 main {
+  // 幅に応じてサブタイトルと値を縦積みに切り替えるため、stanza の幅を基準にする
+  container-type: inline-size;
+
   .variant-gene-list {
     display: grid;
     grid-template-columns: 130px minmax(0, 1fr);
@@ -27,7 +30,8 @@ main {
     }
 
     dd {
-      padding-right: 10px;
+      // 破線を右端まで届かせるため、右の余白はセルではなく各遺伝子の行に持たせる
+      padding-right: 0;
       padding-left: 12px;
       margin: 0;
       font-size: 14px;
@@ -43,14 +47,96 @@ main {
       }
     }
 
-    .gene-values {
+    // 遺伝子が複数行になっても、項目名は読み始めの位置に合わせて上にそろえる
+    .gene-label {
+      align-items: flex-start;
+    }
+
+    // ──────────────────────────────────────────────────
+    // HGNC 行（重なり合う遺伝子）
+    // サブタイトルの列幅を全遺伝子で共有し、値の開始位置を縦にそろえる。
+    // .gene と .gene-row は subgrid で親の2列を引き継ぐ（行ごとに罫線を引くため display: contents は使わない）。
+    .gene-list {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      column-gap: 8px;
+      width: 100%;
       padding: 0;
       margin: 0;
-      line-height: 1.2;
+      list-style: none;
+    }
+
+    .gene {
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-column: 1 / -1;
+    }
+
+    // 遺伝子の境目は実線、同じ遺伝子内の項目の間は破線にして、まとまりを見分けやすくする
+    .gene + .gene {
+      padding-top: 3px;
+      margin-top: 3px;
+      border-top: 1px solid var(--color-table-border);
+    }
+
+    // 破線を右端まで届かせるため、右の余白は各項目の行に持たせる。
+    // サブタイトル(12px)と値(14px)は文字の大きさが違うため、ベースラインでそろえる。
+    .gene-row {
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-column: 1 / -1;
+      align-items: baseline;
+      padding-right: 10px;
+    }
+
+    .gene-row + .gene-row {
+      padding-top: 3px;
+      margin-top: 3px;
+      border-top: 1px dashed var(--color-table-border);
+    }
+
+    // サブタイトルは variant-summary / variant-links の .source-name と同じ見た目にそろえる
+    .source-name {
+      font-size: 12px;
+      color: var(--color-black);
+    }
+
+    // 値が1行に収まらない場合だけ、値の中で折り返す
+    .source-value {
+      display: block;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    // 別名は1別名1行。リスト全体を値の列に置き、2つ目以降の別名も同じ開始位置にそろえる
+    .alias-list {
+      min-width: 0;
+      padding: 0;
+      margin: 0;
       list-style: none;
 
-      li + li {
+      > .source-value + .source-value {
         margin-top: 2px;
+      }
+    }
+
+    .not-available {
+      color: var(--color-gray);
+    }
+
+    // 狭い幅では値の中で細かく折り返す前に、まずサブタイトルの後で改行して値を下の行に出す。
+    // 幅の基準は variant-summary の1カラム切り替えと同じ 580px にそろえる。
+    @container (width <= 580px) {
+      .gene-list {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .gene-row {
+        display: block;
+      }
+
+      .source-name {
+        display: block;
       }
     }
   }
