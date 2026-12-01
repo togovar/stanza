@@ -75,6 +75,7 @@ The other views are always one click away.
 | `togovar` | `https://grch38.togovar.org` | TogoVar base URL, for the site-relative variant links |
 | `mogplus_version` | `mogplus21` | MoG+ version queried for the variant table |
 | `axis` | `genome` | `genome`, or `gene` to run each track 5' to 3' |
+| `hide_focus_panel` | `false` | Hides the ranking of variants and mouse strains under the diagram. A boolean attribute: its presence turns it on, so leave it out to show the ranking (`hide_focus_panel="false"` still hides it) |
 
 Give one of `hgnc_id`, `mgi_id` or `ncbigene_id`. TogoCoord is reached by the
 SPARQLists, not the stanza, so its URL is set there (`togocoord`, now

@@ -23,7 +23,7 @@
   </div>
 
   <div class="stanza-controls">
-    <p class="stanza-hint">Hover to preview &middot; click a CRE, a connection or a variant to pin it below</p>
+    <p class="stanza-hint">Hover to preview &middot; click {{#if hide_focus_panel}}a CRE or a connection{{else}}a CRE, a connection or a variant{{/if}} to pin it below</p>
     <div id="axis_switch" class="axis-switch"></div>
   </div>
 
@@ -33,7 +33,7 @@
 
   <div id="popup_info" class="hidden"></div>
 
-  <div id="focus_panel" class="focus-panel"></div>
+  <div id="focus_panel" class="focus-panel{{#if hide_focus_panel}} hidden{{/if}}"></div>
 
   <div id="detail_panel" class="detail-panel is-empty"></div>
 
