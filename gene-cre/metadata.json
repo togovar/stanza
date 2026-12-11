@@ -63,6 +63,13 @@
       "stanza:example": "genome",
       "stanza:description": "Which way the two genome tracks run. genome: both along the plus strand. gene: each follows its own gene 5' to 3', so a gene pair on opposite strands stops its liftOver ribbons crossing.",
       "stanza:required": false
+    },
+    {
+      "stanza:key": "hide_focus_panel",
+      "stanza:type": "boolean",
+      "stanza:example": false,
+      "stanza:description": "Hide the ranking of variants and mouse strains under the diagram",
+      "stanza:required": false
     }
   ],
   "stanza:menu-placement": "bottom-right",

@@ -835,14 +835,14 @@ const L = {
   baselineGap: 9,
   blockHeight: 13,
   blockRow: 17,
-  trackGap: 30,
-  cardHeight: 34,
+  trackGap: 18,
+  cardHeight: 28,
   cardNameHeight: 18,
   cardGap: 18,
   cardMinWidth: 104,
   cardMaxWidth: 184,
-  linkHeight: 140,
-  emptyLinkHeight: 64,
+  linkHeight: 104,
+  emptyLinkHeight: 48,
   minPlotWidth: 520,
 };
 
@@ -2483,6 +2483,7 @@ class GeneCre extends Stanza {
         primary_symbol: cre.orth[primary].symbol,
         secondary_species: secondary,
         secondary_symbol: cre.orth[secondary].symbol,
+        hide_focus_panel: this.params.hide_focus_panel,
       },
     });
 
@@ -2641,6 +2642,13 @@ var metadata = {
 		"stanza:example": "genome",
 		"stanza:description": "Which way the two genome tracks run. genome: both along the plus strand. gene: each follows its own gene 5' to 3', so a gene pair on opposite strands stops its liftOver ribbons crossing.",
 		"stanza:required": false
+	},
+	{
+		"stanza:key": "hide_focus_panel",
+		"stanza:type": "boolean",
+		"stanza:example": false,
+		"stanza:description": "Hide the ranking of variants and mouse strains under the diagram",
+		"stanza:required": false
 	}
 ],
 	"stanza:menu-placement": "bottom-right",
@@ -2680,8 +2688,14 @@ var templates = [
 ["loading.html.hbs", {"compiler":[8,">= 4.3.0"],"main":function(container,depth0,helpers,partials,data) {
     return "<div id=\"loading\"><span id=\"togovar_loading_icon\"></span></div>\n";
 },"useData":true}],
-["stanza.html.hbs", {"compiler":[8,">= 4.3.0"],"main":function(container,depth0,helpers,partials,data) {
-    var helper, alias1=depth0 != null ? depth0 : (container.nullContext || {}), alias2=container.hooks.helperMissing, alias3="function", alias4=container.escapeExpression, lookupProperty = container.lookupProperty || function(parent, propertyName) {
+["stanza.html.hbs", {"0":function(container,depth0,helpers,partials,data) {
+    return "a CRE or a connection";
+},"1":function(container,depth0,helpers,partials,data) {
+    return "a CRE, a connection or a variant";
+},"2":function(container,depth0,helpers,partials,data) {
+    return " hidden";
+},"compiler":[8,">= 4.3.0"],"main":function(container,depth0,helpers,partials,data) {
+    var stack1, helper, alias1=depth0 != null ? depth0 : (container.nullContext || {}), alias2=container.hooks.helperMissing, alias3="function", alias4=container.escapeExpression, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
         }
@@ -2710,7 +2724,11 @@ var templates = [
     + alias4(((helper = (helper = lookupProperty(helpers,"pair_count") || (depth0 != null ? lookupProperty(depth0,"pair_count") : depth0)) != null ? helper : alias2),(typeof helper === alias3 ? helper.call(alias1,{"name":"pair_count","hash":{},"data":data,"loc":{"start":{"line":11,"column":31},"end":{"line":11,"column":45}}}) : helper)))
     + " pairs sharing an orthologous TF</span>\n    </p>\n  </header>\n\n  <div class=\"stanza-legend\">\n    <span class=\"legend-item\"><span class=\"legend-swatch human\"></span>Human CRE</span>\n    <span class=\"legend-item\"><span class=\"legend-swatch mouse\"></span>Mouse CRE</span>\n    <span class=\"legend-item\"><span class=\"legend-line\"></span>Shared orthologous TFs (thicker&nbsp;=&nbsp;more)</span>\n    <span class=\"legend-item\"><span class=\"legend-ribbon\"></span>Orthologous position (on hover)</span>\n    <span class=\"legend-item\"><span class=\"legend-swatch no-tf\"></span>No ChIP-Atlas antigen (track only)</span>\n    <span class=\"legend-item\"><span class=\"legend-badge\">n</span>Variants a mouse strain matches</span>\n    <span class=\"legend-source\">Coordinates: "
     + alias4(((helper = (helper = lookupProperty(helpers,"coordinate_source") || (depth0 != null ? lookupProperty(depth0,"coordinate_source") : depth0)) != null ? helper : alias2),(typeof helper === alias3 ? helper.call(alias1,{"name":"coordinate_source","hash":{},"data":data,"loc":{"start":{"line":22,"column":45},"end":{"line":22,"column":66}}}) : helper)))
-    + "</span>\n  </div>\n\n  <div class=\"stanza-controls\">\n    <p class=\"stanza-hint\">Hover to preview &middot; click a CRE, a connection or a variant to pin it below</p>\n    <div id=\"axis_switch\" class=\"axis-switch\"></div>\n  </div>\n\n  <div class=\"svg-scroll\">\n    <svg id=\"gene_cre_svg\" height=\"0\"></svg>\n  </div>\n\n  <div id=\"popup_info\" class=\"hidden\"></div>\n\n  <div id=\"focus_panel\" class=\"focus-panel\"></div>\n\n  <div id=\"detail_panel\" class=\"detail-panel is-empty\"></div>\n\n  <h3 id=\"variant_caption\" class=\"variant-caption hidden\"></h3>\n  <style>\n    togostanza-pagination-table {\n      --togostanza-canvas-height: ;\n      --togostanza-fonts-font_size_default: 13;\n    }\n  </style>\n  <togostanza-pagination-table class=\"hidden\" id=\"togovar_mogplus_table\" data-url=\"\" data-type=\"json\" custom-css-url=\"\" padding=\"0\" page-size-option=\"5,10,20,50,100\" page-slider=\"false\" data-unavailable_message=\"No data\" columns=\"[{&quot;id&quot;:&quot;allele_grcm39&quot;,&quot;label&quot;:&quot;Link to MoG+&quot;,&quot;link&quot;:&quot;mogplus_url&quot;},{&quot;id&quot;:&quot;mouse_strains&quot;,&quot;link&quot;:&quot;mogplus_table&quot;,&quot;label&quot;:&quot;Mouse strains&quot;,&quot;escape&quot;:false,&quot;line-clamp&quot;:1},{&quot;id&quot;:&quot;alt_match&quot;,&quot;label&quot;:&quot;ALT match&quot;},{&quot;id&quot;:&quot;tgv_id&quot;,&quot;link&quot;:&quot;tgv_link&quot;,&quot;label&quot;:&quot;TogoVar ID&quot;},{&quot;id&quot;:&quot;rs&quot;,&quot;link&quot;:&quot;rs_link&quot;,&quot;label&quot;:&quot;rs#&quot;},{&quot;id&quot;:&quot;allele_grch38&quot;,&quot;label&quot;:&quot;Chr-pos-ref-alt&quot;},{&quot;id&quot;:&quot;consequence&quot;,&quot;label&quot;:&quot;Consequence&quot;,&quot;line-clamp&quot;:1,&quot;escape&quot;:false}]\"></togostanza-pagination-table>\n</div>\n";
+    + "</span>\n  </div>\n\n  <div class=\"stanza-controls\">\n    <p class=\"stanza-hint\">Hover to preview &middot; click "
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,(depth0 != null ? lookupProperty(depth0,"hide_focus_panel") : depth0),{"name":"if","hash":{},"fn":container.program(0, data, 0),"inverse":container.program(1, data, 0),"data":data,"loc":{"start":{"line":26,"column":59},"end":{"line":26,"column":151}}})) != null ? stack1 : "")
+    + " to pin it below</p>\n    <div id=\"axis_switch\" class=\"axis-switch\"></div>\n  </div>\n\n  <div class=\"svg-scroll\">\n    <svg id=\"gene_cre_svg\" height=\"0\"></svg>\n  </div>\n\n  <div id=\"popup_info\" class=\"hidden\"></div>\n\n  <div id=\"focus_panel\" class=\"focus-panel"
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,(depth0 != null ? lookupProperty(depth0,"hide_focus_panel") : depth0),{"name":"if","hash":{},"fn":container.program(2, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":36,"column":42},"end":{"line":36,"column":80}}})) != null ? stack1 : "")
+    + "\"></div>\n\n  <div id=\"detail_panel\" class=\"detail-panel is-empty\"></div>\n\n  <h3 id=\"variant_caption\" class=\"variant-caption hidden\"></h3>\n  <style>\n    togostanza-pagination-table {\n      --togostanza-canvas-height: ;\n      --togostanza-fonts-font_size_default: 13;\n    }\n  </style>\n  <togostanza-pagination-table class=\"hidden\" id=\"togovar_mogplus_table\" data-url=\"\" data-type=\"json\" custom-css-url=\"\" padding=\"0\" page-size-option=\"5,10,20,50,100\" page-slider=\"false\" data-unavailable_message=\"No data\" columns=\"[{&quot;id&quot;:&quot;allele_grcm39&quot;,&quot;label&quot;:&quot;Link to MoG+&quot;,&quot;link&quot;:&quot;mogplus_url&quot;},{&quot;id&quot;:&quot;mouse_strains&quot;,&quot;link&quot;:&quot;mogplus_table&quot;,&quot;label&quot;:&quot;Mouse strains&quot;,&quot;escape&quot;:false,&quot;line-clamp&quot;:1},{&quot;id&quot;:&quot;alt_match&quot;,&quot;label&quot;:&quot;ALT match&quot;},{&quot;id&quot;:&quot;tgv_id&quot;,&quot;link&quot;:&quot;tgv_link&quot;,&quot;label&quot;:&quot;TogoVar ID&quot;},{&quot;id&quot;:&quot;rs&quot;,&quot;link&quot;:&quot;rs_link&quot;,&quot;label&quot;:&quot;rs#&quot;},{&quot;id&quot;:&quot;allele_grch38&quot;,&quot;label&quot;:&quot;Chr-pos-ref-alt&quot;},{&quot;id&quot;:&quot;consequence&quot;,&quot;label&quot;:&quot;Consequence&quot;,&quot;line-clamp&quot;:1,&quot;escape&quot;:false}]\"></togostanza-pagination-table>\n</div>\n";
 },"useData":true}],
 ["stanza.html.hbs~", {"compiler":[8,">= 4.3.0"],"main":function(container,depth0,helpers,partials,data) {
     return "<div id=\"draw_area\">\n  <svg id=\"gene_cre_svg\" height=\"0px\"></svg>\n  <div id=\"popup_info\"></div>\n</div>\n";
